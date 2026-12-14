@@ -106,10 +106,19 @@ button:disabled{opacity:.6;cursor:wait}
 .rels span{background:var(--panel);border-radius:8px;padding:4px 10px;font-size:14px}
 @media(max-width:520px){.ch{font-size:34px}.col{padding:10px 4px}.tg,.el{font-size:13px}}
 </style>
+<style>
+.pmean{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0 18px}
+.pmean .card p{margin:.35em 0 0;font-size:15px}
+.pmean .card h3{font-size:18px;margin:0}
+.god .you{background:var(--panel);border-radius:8px;padding:6px 10px}
+#tgSum{font-size:17px;max-width:72ch}
+</style>
 <section id="pillars" class="band"><div class="wrap">
 <h2 id="pt">Your Four Pillars</h2>
 <p class="mute">Read them right to left, the traditional way: Year (your roots and family), Month (your upbringing and career), Day (you and your partner), Hour (your ideas and later life). The top symbol in each pillar is a Heavenly Stem, the bottom one an Earthly Branch (one of the 12 zodiac animals). Each carries one of the five elements: Wood, Fire, Earth, Metal or Water.</p>
 <div class="grid" id="pg"></div>
+<h3 style="margin-top:26px">What each pillar says about you</h3>
+<div class="pmean" id="pmean"></div>
 <p class="mute" style="font-size:14px">The small coloured tags under each animal are its hidden stems, the extra elements the animal secretly holds. The label in each box is its Ten God, how that symbol relates to you, explained below.</p>
 <div class="rels" id="rels"></div>
 <form class="mailf" data-i="1" novalidate><label for="mail1">Get a copy of this chart by email</label><div class="mrow"><input id="mail1" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form>
@@ -141,6 +150,7 @@ button:disabled{opacity:.6;cursor:wait}
 <section id="tg" class="band"><div class="wrap">
 <h2 id="tgT">The Ten Gods in your chart</h2>
 <p>The Ten Gods (十神, shi shen) are the names for how every other symbol in your chart relates to your Day Master. They are not deities. Each element relates to you in one of five ways: the same as you (Self), what you produce (Output), what you control (Wealth), what controls you (Power) and what produces you (Resource). Each comes in two versions: if the symbol shares your Yin or Yang it is the "indirect" one, if not it is the "direct" one.</p>
+<p id="tgSum"></p>
 <p class="mute" id="tgP"></p>
 <div class="tgbars" id="tgBars"></div>
 <div class="fams" id="tgFams"></div>
@@ -609,12 +619,36 @@ function render(inp,name){
   const ftot=fams.reduce((a,f)=>a+f.tot,0), fmx=Math.max(...fams.map(f=>f.tot));
   const ranked=Object.entries(tgc).sort((a,b)=>b[1]-a[1]);
   const absent=TEN.flatMap(t=>[t.same,t.diff]).filter(g=>!tgc[g.tr]).map(g=>g.tr);
+
+  // ---- Plain-English meaning of each pillar and each Ten God for this person
+  const AREA={Year:'your roots: family background, early years and how the wider world first sees you',Month:'your working life, career path and the home you grew up in',Day:'you at your core, and your partner or closest relationship',Hour:'your ideas, ambitions, children and the later part of life'};
+  const AREA_S={Year:'family and early life',Month:'career and work',Day:'you and your close relationships',Hour:'ideas, children and later life'};
+  const AF={
+   Year:{Self:'You grew up around strong-willed people and learned early to stand on your own feet.',Output:'Your early life encouraged creativity and self-expression, and people first notice your talent and personality.',Wealth:'Money, business or practical matters shaped your family background, so you learned the value of resources early.',Power:'You grew up with rules, expectations or pressure, which gave you discipline and a sense of duty.',Resource:'Your family background gave you support, learning or protection to build on.'},
+   Month:{Self:'At work you do best with independence or alongside equals, backing your own judgment.',Output:'Your career shines when you can create, perform, teach or show what you can do.',Wealth:'Your career is pulled toward business, sales, money and tangible results.',Power:'You rise at work through responsibility, leadership and handling pressure: you are built for big roles.',Resource:'Your career benefits from study, qualifications, mentors and steady institutions.'},
+   Day:{Self:'In love you want an equal, a partner who is also a friend; just watch for competing with each other.',Output:'You show love through care, fun and generosity, and a relaxed, expressive partner suits you.',Wealth:'You are practical and committed in relationships, and partners often bring stability or resources.',Power:'Relationships come with intensity and high standards; a strong, capable partner suits you.',Resource:'You look for comfort, support and understanding from a partner, and give it back.'},
+   Hour:{Self:'Later in life your independence grows and you keep doing things your own way.',Output:'Your best ideas and later years are creative: projects, teaching or children bring you joy.',Wealth:'Your plans and later life lean toward building wealth, investments and practical results.',Power:'Your ambitions point to status and achievement, and you hold yourself to high standards.',Resource:'Later life brings wisdom, learning and support, and you enjoy passing knowledge on.'}};
+  const ANIM=['quick-witted, resourceful','steady, hardworking','brave, independent','gentle, diplomatic','confident, ambitious','wise, perceptive','energetic, free-spirited','kind, creative','clever, inventive','sharp, honest','loyal, fair-minded','generous, good-hearted'];
+  const famOf=s2=>TEN[mod(elIdx(STEMS[s2].el)-elIdx(STEMS[dm].el),5)].fam;
+  $('pmean').innerHTML=[['Year',ch.year],['Month',ch.month],['Day',ch.day],['Hour',ch.hour]].map(([n,p])=>{
+    if(!p) return `<div class="card"><h3>${n} pillar</h3><p class="mute">Stands for ${AREA[n]}.</p><p>Add a birth time to read this pillar.</p></div>`;
+    const hs=p.branch.hidden[0], hg=tenGod(dm,hs), hf=famOf(hs);
+    const top=n==='Day'?`<p><b>Top, ${p.stem.py} ${p.stem.el}:</b> this is you, ${DM[dm][1]}. Everything else in the chart is read in relation to it.</p>`
+      :(()=>{const g=tenGod(dm,p.s);return `<p><b>Top, ${p.stem.py} ${p.stem.el}:</b> ${g.tr} (${g.en.toLowerCase()}) for you. ${AF[n][famOf(p.s)]}</p>`;})();
+    const same=n!=='Day'&&famOf(p.s)===hf;
+    const bot=`<p><b>Bottom, the ${p.branch.animal}:</b> it mainly holds ${hg.tr} (${hg.desc}). ${n==='Day'||!same?AF[n][hf]+' ':''}It also adds ${/^[aeiou]/.test(ANIM[p.b])?'an':'a'} ${ANIM[p.b]} streak to ${AREA_S[n]}.</p>`;
+    return `<div class="card"><h3>${n} pillar: ${p.stem.el} ${p.branch.animal}</h3><p class="mute">Stands for ${AREA[n]}.</p>${top}${bot}</div>`;}).join('');
+  const GOD=Object.fromEntries(TEN.flatMap(t=>[t.same,t.diff]).map(g=>[g.tr,g]));
+  const top3=ranked.slice(0,3).map(r=>GOD[r[0]]);
+  $('tgSum').innerHTML=`<b>In plain English:</b> your chart speaks loudest through <b>${top3[0].tr}</b>, meaning ${top3[0].desc}`+(top3[1]?`, then <b>${top3[1].tr}</b> (${top3[1].desc})`:'')+(top3[2]?` and <b>${top3[2].tr}</b> (${top3[2].desc})`:'')+`. In everyday life that adds up to ${top3.map(g=>g.plus.split(',')[0].trim()).join(', ')}, with ${top3[0].minus.split(',')[0].trim()} to keep an eye on.`;
+  const godYou=(g,c)=>{const areas=[...new Set((where[g.tr]||[]).map(w=>AREA_S[w.split(' ')[0]]))];
+    return `<p class="you"><b>For you:</b> ${c>=2.5?'one of the loudest voices in your chart.':c>=1?'a clear part of who you are.':'a light touch, felt now and then.'} Where it shows up: ${areas.join(', ')}.</p>`;};
   $('tgP').textContent=`The strongest are ${ranked.slice(0,2).map(r=>r[0]).join(' and ')}.`+(absent.length?` Missing altogether: ${absent.join(', ')}. A missing Ten God tends to show up as a theme when a luck period or year brings it.`:'');
   const famCol={Self:STEMS[dm].el,Output:E.outEl,Wealth:E.wEl,Power:E.pEl,Resource:E.resEl};
   $('tgBars').innerHTML=fams.map(f=>`<div class="bar"><span>${f.fam}</span><div class="track"><div class="fill" style="width:${(f.tot/fmx*100).toFixed(0)}%;background:${col(famCol[f.fam])}"></div></div><span>${Math.round(f.tot/ftot*100)}%</span></div>`).join('');
   $('tgFams').innerHTML=fams.map(f=>`<div class="fam"><h3>${f.fam} <span class="mute" style="font-size:15px;font-weight:400">${famCol[f.fam]} for you</span></h3>`+f.gods.map(g=>{const c=tgc[g.tr]||0;
     return `<div class="god${c?'':' off'}"><div class="top"><span class="nm">${g.tr} <span class="zh mute" style="font-size:15px">${g.zh}</span></span><span class="ct">${c?'×'+c.toFixed(1).replace('.0',''):'Not in chart'}</span></div>
-    <div class="mute" style="font-size:14px">${g.py}, plain name: ${g.en}</div><p>${g.long}</p><p><b>Strengths:</b> ${g.plus}. <b>Watch for:</b> ${g.minus}.</p><p><b>People:</b> ${g.ppl}.</p>${c?`<p class="mute" style="font-size:14px">Found in: ${[...new Set(where[g.tr])].join(', ')}</p>`:''}</div>`}).join('')+'</div>').join('');
+    <div class="mute" style="font-size:14px">${g.py}, plain name: ${g.en}</div><p>${g.long}</p><p><b>Strengths:</b> ${g.plus}. <b>Watch for:</b> ${g.minus}.</p><p><b>People:</b> ${g.ppl}.</p>${c?godYou(g,c)+`<p class="mute" style="font-size:14px">Found in: ${[...new Set(where[g.tr])].join(', ')}</p>`:''}</div>`}).join('')+'</div>').join('');
   practical(ch,E,tgc,fams);
   const now=new Date(), ny=now.getFullYear()+now.getMonth()/12;
   $('lP').textContent=`The luck periods run ${ch.forward?'forward':'backward'} through the calendar and start at about age ${ch.startAge.toFixed(1)}. Each brings a new stem (first 5 years felt most) and branch (last 5 years). A period that brings the helpful elements (${E.fav.join(', ')}) tends to feel easier.`;
