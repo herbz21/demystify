@@ -397,7 +397,7 @@ dt{font-weight:600}dd{margin:2px 0 0;color:var(--mute)}
 <dialog id="zc" aria-labelledby="zcH"><div class="top"><p>Let’s demystify your fortune</p><h2 id="zcH"></h2><div class="pic" id="zcPic"></div></div>
 <div class="bot"><p id="zcTag" class="tagl"></p><p id="zcSub" class="mute"></p>
 <h3>Your superpowers</h3><div class="pw" id="zcPw"></div><p id="zcTxt"></p><p id="zcEl" class="elg"></p>
-<h3>Lucky for you</h3><div class="luck" id="zcLuck"></div>
+<h3>Lucky for you</h3><p class="mute small" style="margin-top:-4px">Traditional good-luck numbers, colours and flowers for your animal.</p><div class="luck" id="zcLuck"></div>
 <h3>Your best buddies</h3><div class="bud" id="zcBud"></div>
 <h3>Famous people with charts like yours</h3><ul class="fam" id="zcFam"></ul><p class="mute small">Matched on Day Master, chart structure, month and year pillars from public birth dates (birth times not used).</p>
 <button type="button" id="zcGo">See my chart</button><form class="mailf" data-i="2" novalidate><label for="mail2">Get a copy of this chart by email</label><div class="mrow"><input id="mail2" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form></div></dialog>
@@ -1270,7 +1270,7 @@ function revealSign(){
   $('zcPw').innerHTML=J.pw.map(w=>`<span>${w}</span>`).join('');
   $('zcTxt').textContent=J.gift;
   $('zcEl').textContent=ZEL[e];
-  $('zcLuck').innerHTML=`<div><b>${J.num}</b><span>Lucky numbers</span></div><div><b class="sw">${J.col.map(c=>`<i style="background:${ZCOL[c]}" title="${c}"></i>`).join('')}</b><span>Lucky colours: ${J.col.join(', ')}. Wear them or keep them around you for a boost.</span></div><div><b class="fl">${J.fl.split(', ')[0]}</b><span>Lucky flowers: ${J.fl}</span></div>`;
+  $('zcLuck').innerHTML=`<div><b>${J.num}</b><span>Lucky numbers: good picks for dates, addresses and phone numbers.</span></div><div><b class="sw">${J.col.map(c=>`<i style="background:${ZCOL[c]}" title="${c}"></i>`).join('')}</b><span>Lucky colours: ${J.col.join(', ')}. Wear them or keep them around you for a boost.</span></div><div><b class="fl">${J.fl.split(', ')[0]}</b><span>Lucky flowers: ${J.fl.replace(', ',' and ')}. Grow them or keep them at home to draw luck in.</span></div>`;
   const bud=[...[4,8].map(k=>(b+k)%12),(13-b)%12];
   $('zcBud').innerHTML=bud.map(k=>`<span>${ZodiacArt.svg(k,e)}${ZodiacArt.ANIMALS[k]}</span>`).join('');
   const sim=similar(ch,cur.E||elements(ch));
