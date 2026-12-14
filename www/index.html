@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1714">
 <title>Plain English BaZi and Qimen</title>
-<meta name="claude:search" content="A plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<meta name="claude:search" content="A plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -289,6 +289,25 @@ dt{font-weight:600}dd{margin:2px 0 0;color:var(--mute)}
 </dl>
 <p class="mute" style="margin-top:24px;font-size:14px">This is a guide for reflection and fun, not a prediction or professional advice. Calculations use the solar calendar and standard BaZi rules (the day changes at midnight). Births within an hour of a solar term change, or near a two-hour boundary, are worth double-checking with a practitioner.</p>
 </div></section>
+<style>
+#zc{border:0;border-radius:28px;padding:0;width:min(420px,92vw);max-height:94vh;background:var(--bg);color:var(--ink);text-align:center;overflow:auto}
+#zc::backdrop{background:#1b1714c4}
+#zc[open]{animation:zcpop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes zcpop{from{transform:scale(.6) translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#zc .top{background:var(--red);color:#fff;padding:20px 20px 0}
+#zc .top p{margin:0 auto;color:#ffe9e4;font-weight:600;font-size:18px}
+#zc .top h2{font-size:clamp(30px,8vw,40px);margin:4px 0 14px;font-weight:800}
+#zc .pic{border-radius:22px;overflow:hidden;margin:0 auto -40px;max-width:280px;box-shadow:0 14px 30px #5c0d0855;position:relative}
+#zc .pic svg{display:block;width:100%;height:auto}
+#zc .bot{padding:56px 22px 22px}
+#zc .bot p{margin:0 auto 8px;max-width:34ch}
+#zc .seal{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:var(--red);color:#fff;font-size:17px;line-height:1;writing-mode:vertical-rl;letter-spacing:2px;vertical-align:middle;margin-right:8px}
+#zc button{width:100%;margin-top:10px;background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){#zc[open]{animation:none}}
+</style>
+<dialog id="zc" aria-labelledby="zcH"><div class="top"><p>Let’s demystify your fortune</p><h2 id="zcH"></h2><div class="pic" id="zcPic"></div></div>
+<div class="bot"><p id="zcSub" class="mute"></p><p id="zcTxt"></p><button type="button" id="zcGo">See my chart</button></div></dialog>
+<script src="zodiac-art.js"></script>
 <script>{
 // ===== BaZi engine =====
 const STEMS=[
@@ -898,9 +917,23 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function show(){if(!$('date').value)return;const v=formVals();if((convo.length||apiMsgs.length)&&cur&&cur.name!==v.name){convo=[];apiMsgs=[];$('log').innerHTML='';}render(read(),v.name);}
 ['city','date','time'].forEach(i=>$(i).addEventListener('input',syncTz));
 $('notime').addEventListener('change',()=>{$('time').disabled=$('notime').checked});
+// ===== Zodiac character pop-up =====
+const ZTRAIT=['Quick, resourceful and sociable, you spot an opportunity before anyone else.','Steady, patient and dependable, you get there through hard work, not shortcuts.','Brave, independent and restless, you lead from the front and hate being fenced in.','Gentle, tactful and stylish, you prefer peace and good company over any fight.','Confident, ambitious and magnetic, you bring big ideas and big energy.','Wise, private and perceptive, you think before you move and read people well.','Energetic, warm and free-spirited, you love travel and fresh starts.','Kind, artistic and easygoing, you thrive with support and a calm, beautiful space.','Clever, playful and inventive, you solve problems fast.','Sharp, honest and hardworking, you notice every detail.','Loyal, fair and protective, you stand up for your people and for what is right.','Generous, sincere and fun-loving, you enjoy life\u2019s comforts and share them freely.'];
+const ZEL=['Wood adds growth and generosity.','Fire adds passion and spark.','Earth adds steadiness, so people lean on you.','Metal adds strength and resolve.','Water adds flow and intuition.'];
+function revealSign(){
+  if(!cur||!cur.ch||!cur.ch.year||!window.ZodiacArt)return;
+  const p=cur.ch.year,e=ZodiacArt.ELEMENTS.indexOf(p.stem.el),b=p.b;
+  $('zcH').textContent=`You’re a${e===2?'n':''} ${p.stem.el} ${p.branch.animal}`;
+  $('zcPic').innerHTML=ZodiacArt.svg(b,e);
+  $('zcSub').innerHTML=`<span class="seal zh">${p.stem.zh}${p.branch.zh}</span>${p.stem.yy} ${p.stem.el} ${p.branch.animal}, your year pillar`;
+  $('zcTxt').textContent=ZTRAIT[b]+' '+ZEL[e];
+  if(!$('zc').open)$('zc').showModal();
+}
+$('zcGo').addEventListener('click',()=>{$('zc').close();$('pillars').scrollIntoView();});
+$('zc').addEventListener('click',e=>{if(e.target===$('zc'))$('zc').close();});
 $('f').addEventListener('submit',e=>{e.preventDefault();if(!$('date').value)return;
   const v=formVals(),i=people.findIndex(p=>p.name===v.name);if(i>=0)people[i]=v;else people.push(v);active=v.name;store();drawPeople();
-  show();$('pillars').scrollIntoView();});
+  show();$('pillars').scrollIntoView();revealSign();});
 const start=people.find(p=>p.name===active)||people[0];
 if(start){active=start.name;fill(start);}else{$('pname').value='Me';$('city').value='Melbourne, Australia';}
 drawPeople();syncTz();show();
