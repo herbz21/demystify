@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1714">
 <title>de.mystify: BaZi and Qimen</title>
-<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake, with its strengths, lucky numbers and colours, and famous people with similar charts. Opens with a short welcome inviting you to enter your birth details. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake, with its strengths, lucky numbers and colours, and famous people with similar charts. Explains each pillar and Ten God in plain English and rates love, money, health and career luck for this year and next. Opens with a short welcome inviting you to enter your birth details. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +33,7 @@ p{max-width:68ch;margin:.4em 0}
 </head>
 <body>
 <nav id="nav" class="scroll" aria-label="Sections">
-<a href="#hero" class="brand">de.mystify</a><a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
+<a href="#hero" class="brand">de.mystify</a><a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#areas">Love and money</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
 </nav>
 <style>
 #wel{border:0;border-radius:28px;padding:0;width:min(440px,92vw);background:var(--red);color:#fff;text-align:center;overflow:hidden}
@@ -107,7 +107,9 @@ button:disabled{opacity:.6;cursor:wait}
 @media(max-width:520px){.ch{font-size:34px}.col{padding:10px 4px}.tg,.el{font-size:13px}}
 </style>
 <style>
-.pmean{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0 18px}
+.pmean{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0 18px}
+@media(min-width:560px){.pmean{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.pmean{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pmean .card p{margin:.35em 0 0;font-size:15px}
 .pmean .card h3{font-size:18px;margin:0}
 .god .you{background:var(--panel);border-radius:8px;padding:6px 10px}
@@ -178,6 +180,24 @@ button:disabled{opacity:.6;cursor:wait}
 <h2>What your chart means in practice</h2>
 <p class="mute">A plain reading of the patterns above, turned into everyday suggestions.</p>
 <div class="cards" id="meanCards"></div>
+</div></section>
+<style>
+#areas{background:var(--panel)}
+#areas .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+#areas .card{background:var(--bg);display:grid;gap:8px;align-content:start}
+#areas .card h3{margin:0;font-size:22px}
+#areas .card p{margin:0;font-size:15px}
+#areas .yr{border-top:1px solid var(--line);padding-top:8px}
+#areas .rate{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+#areas .dots{display:flex;gap:4px}
+#areas .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+#areas .dots i.on{background:var(--red)}
+</style>
+<section id="areas" class="band"><div class="wrap">
+<h2>Your luck in love, money, health and career</h2>
+<p class="mute">What your chart says about each area of life, and how this year and next look for it. The dots rate each year from 1 (quiet) to 5 (excellent).</p>
+<div class="cards" id="areaCards"></div>
+<p class="mute" style="font-size:14px;margin-top:14px">Based on your Ten Gods, element balance and how each year's pillar meets your chart. Health notes are traditional Chinese medicine links, not medical advice.</p>
 </div></section>
 <section id="ask" class="band"><div class="wrap">
 <h2>Ask anything</h2>
@@ -650,6 +670,7 @@ function render(inp,name){
     return `<div class="god${c?'':' off'}"><div class="top"><span class="nm">${g.tr} <span class="zh mute" style="font-size:15px">${g.zh}</span></span><span class="ct">${c?'×'+c.toFixed(1).replace('.0',''):'Not in chart'}</span></div>
     <div class="mute" style="font-size:14px">${g.py}, plain name: ${g.en}</div><p>${g.long}</p><p><b>Strengths:</b> ${g.plus}. <b>Watch for:</b> ${g.minus}.</p><p><b>People:</b> ${g.ppl}.</p>${c?godYou(g,c)+`<p class="mute" style="font-size:14px">Found in: ${[...new Set(where[g.tr])].join(', ')}</p>`:''}</div>`}).join('')+'</div>').join('');
   practical(ch,E,tgc,fams);
+  renderAreas(ch,E,fams);
   const now=new Date(), ny=now.getFullYear()+now.getMonth()/12;
   $('lP').textContent=`The luck periods run ${ch.forward?'forward':'backward'} through the calendar and start at about age ${ch.startAge.toFixed(1)}. Each brings a new stem (first 5 years felt most) and branch (last 5 years). A period that brings the helpful elements (${E.fav.join(', ')}) tends to feel easier.`;
   $('lr').innerHTML=ch.luck.map((l,i)=>{
@@ -820,6 +841,60 @@ const MISS_TIPS={
  Resource:'No Resource means support and recognition don\'t come automatically: seek out mentors, rest properly, and keep learning; years and decades that bring it are when doors open.'};
 let chartCtx=null;
 function curLuck(ch,y){return ch.luck.find((l,i)=>y>=l.startYear&&y<(ch.luck[i+1]?ch.luck[i+1].startYear:l.startYear+10));}
+// ===== Love, money, health and career =====
+const ORGAN={Wood:'liver, eyes, tendons and stress levels',Fire:'heart, circulation, sleep and mood',Earth:'stomach, digestion and blood sugar',Metal:'lungs, skin and immunity',Water:'kidneys, back, bones and energy reserves'};
+const PEACH={0:9,4:9,8:9,2:3,6:3,10:3,5:6,9:6,1:6,11:0,3:0,7:0}; // romance star branch by year/day branch
+const RATE=['','Quiet','Mixed','Good','Strong','Excellent'];
+function lifeAreas(ch,E,fams,male){
+  const dm=ch.day.s, fam=f=>fams.find(x=>x.fam===f).tot, tot=fams.reduce((a,f)=>a+f.tot,0), share=f=>fam(f)/tot;
+  const famOf=s=>TEN[mod(elIdx(STEMS[s].el)-elIdx(STEMS[dm].el),5)].fam;
+  const spouse=male?'Wealth':'Power', spouseEl=male?E.wEl:E.pEl, dayFam=famOf(ch.day.branch.hidden[0]);
+  const peach=[PEACH[ch.year.b],PEACH[ch.day.b]];
+  const ny=new Date().getFullYear(), sc=E.sc, scT=Object.values(sc).reduce((a,b)=>a+b,0);
+  const low=ELS.filter(e=>sc[e]/scT<0.08), high=ELS.filter(e=>sc[e]/scT>0.35);
+  const lvl=x=>x>0.3?'strong':x>0.15?'healthy':x>0.05?'light':'almost absent';
+  const nature={
+   love:`Your partner star (${spouse}, ${spouseEl}) is ${lvl(share(spouse))} in your chart. `+(share(spouse)>0.15?'Romance comes to you fairly naturally and partners play a big part in your story.':'Love tends to come through shared interests and friendship rather than instant sparks, so put yourself in new circles.')+` Your relationship pillar holds ${tenGod(dm,ch.day.branch.hidden[0]).tr}: `+{Self:'you want a partner who is also your best friend.',Output:'you show love through fun, care and generosity.',Wealth:'you are loyal and practical, and build security together.',Power:'you are drawn to strong, capable partners and take commitment seriously.',Resource:'you need a partner who comforts and understands you.'}[dayFam],
+   money:`Wealth is ${lvl(share('Wealth'))} in your chart`+(share('Output')>0.15?', and your strong Output means talent and ideas turn into income.':'.')+' '+(E.strong?'Your Day Master is strong enough to hold on to money once it comes, so you can take sensible risks.':'Your Day Master needs support, so steady income, savings and partnerships work better than big gambles.')+(fam('Self')>2?' Plenty of Self energy means money can slip through your hands with friends and impulse spending: keep clear agreements.':''),
+   health:(low.length?`Your chart is light on ${low.join(' and ')}, linked to ${low.map(e=>ORGAN[e]).join('; and ')}. `:'')+(high.length?`It is heavy in ${high.join(' and ')}, so look after ${high.map(e=>ORGAN[e]).join('; and ')}, and avoid overdoing it. `:'')+(!low.length&&!high.length?'Your elements are fairly balanced, which supports steady health. ':'')+`Your helpful elements (${E.fav.join(', ')}) are your best tonic: their colours, places and activities top you up.`,
+   career:`Your work life is shaped by ${famOf(ch.month.branch.hidden[0])==='Power'?'responsibility and leadership':famOf(ch.month.branch.hidden[0])==='Resource'?'learning, credentials and support':famOf(ch.month.branch.hidden[0])==='Output'?'creativity and skill':famOf(ch.month.branch.hidden[0])==='Wealth'?'business and results':'independence and your own drive'} (your Month pillar). `+(share('Power')>0.2?'Power is strong, so you are made for management, high stakes and being in charge. ':share('Power')<0.06?'Little Power means you thrive with freedom; self-employment or flexible roles suit you better than rigid hierarchies. ':'')+(share('Resource')>0.15?'Mentors and qualifications open doors for you.':'Support doesn\'t always come automatically, so seek out mentors and keep learning.')};
+  const year=y=>{
+    const p=pillar(mod(y-4,10),mod(y-4,12)), fs=famOf(p.s), fb=famOf(p.branch.hidden[0]), good=[p.stem.el,p.branch.el].filter(e=>E.fav.includes(e)).length;
+    const clash=q=>q&&mod(p.b-q.b,12)===6, comb=q=>q&&mod(p.b+q.b,12)===1;
+    const r=(base,txt)=>({n:Math.max(1,Math.min(5,base+(good?1:0))),txt});
+    const els=[...new Set([p.stem.el,p.branch.el])].join(' and ');
+    const isPeach=peach.includes(p.b);
+    return {label:`${y}, ${p.stem.el} ${p.branch.animal}`,
+     love:r(3+(isPeach?1:0)+([fs,fb].includes(spouse)?1:0)+(comb(ch.day)?1:0)-(clash(ch.day)?1:0),
+       isPeach?'A peach blossom (romance star) year: you are noticed more, a great year to meet someone or rekindle things.':
+       clash(ch.day)?'The year clashes with your relationship pillar: expect changes or tests in love, so talk things through.':
+       comb(ch.day)?'The year combines with your relationship pillar: a warm year for commitment and closeness.':
+       [fs,fb].includes(spouse)?'Your partner star arrives this year, so relationships come into focus.':'A steady year for love; nurture what you have and stay open.'),
+     money:r(3+([fs,fb].includes('Wealth')?1:0)+([fs,fb].includes('Output')?1:0)-(fs==='Self'&&!E.strong?0:fs==='Self'?1:0),
+       [fs,fb].includes('Wealth')?'Wealth arrives this year: good for raises, deals and new income, as long as you act on it.':
+       [fs,fb].includes('Output')?'Output feeds wealth this year: side projects and skills can turn into money.':
+       fs==='Self'?'A competitive year for money: guard your savings, avoid lending and read contracts carefully.':
+       'A building year: steady saving now pays off when your wealth years arrive.'),
+     health:r(3-(clash(ch.day)||clash(ch.month)?1:0)-(E.unfav.includes(p.stem.el)&&E.unfav.includes(p.branch.el)?1:0),
+       clash(ch.day)||clash(ch.month)?'A clash year brings movement and stress: build in rest and keep up check-ups.':
+       good?`It brings ${[p.stem.el,p.branch.el].filter(e=>E.fav.includes(e)).join(' and ')}, which you need, so energy should feel better.`:
+       `It brings ${els}, which your chart doesn't need more of right now: pace yourself and look after your ${ORGAN[p.stem.el].split(',')[0]}.`),
+     career:r(3+([fs,fb].includes('Power')?1:0)+([fs,fb].includes('Resource')?1:0)-(clash(ch.month)?1:0),
+       [fs,fb].includes('Power')?'Power arrives: promotions, bigger responsibility and recognition, with pressure to match.':
+       [fs,fb].includes('Resource')?'Resource arrives: a year for study, credentials, mentors and backing from bosses.':
+       clash(ch.month)?'The year clashes with your career pillar: job changes or restructures are likely, so stay flexible.':
+       fs==='Output'||fb==='Output'?'A year to show your skills and ideas; just be tactful with bosses.':
+       'A steady year at work: build skills and relationships for the next push.')};
+  };
+  return {nature,years:[year(ny),year(ny+1)]};
+}
+function renderAreas(ch,E,fams){
+  const L=lifeAreas(ch,E,fams,cur.inp.male);
+  const dots=n=>`<span class="dots" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+  $('areaCards').innerHTML=[['love','Romantic luck'],['money','Financial luck'],['health','Health'],['career','Career']].map(([k,t])=>
+    `<div class="card"><h3>${t}</h3><p>${L.nature[k]}</p>${L.years.map(y=>`<div class="yr"><div class="rate"><span>${y.label}</span>${dots(y[k].n)}<span class="mute">${RATE[y[k].n]}</span></div><p>${y[k].txt}</p></div>`).join('')}</div>`).join('');
+  if(chartCtx) chartCtx.lifeAreas={nature:L.nature,years:L.years.map(y=>({year:y.label,love:y.love,money:y.money,health:y.health,career:y.career}))};
+}
 function practical(ch,E,tgc,fams){
   const dm=ch.day.s, top=[...fams].sort((a,b)=>b.tot-a.tot), lead=top[0].fam, second=top[1].fam;
   const miss=fams.filter(f=>f.tot<0.5).map(f=>f.fam);
