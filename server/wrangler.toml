@@ -12,10 +12,16 @@ binding = "AI"
 # so the free allowance covers the most questions a day.
 AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
 
+# "Email my chart" (free Resend plan: 100 emails a day). Needs your own domain
+# verified in Resend, then:
+#   npx wrangler secret put RESEND_API_KEY
+# and set MAIL_FROM below, e.g. "de.mystify <chart@yourdomain.com>".
+# MAIL_FROM = ""
+
 # Optional, paid: answer with Claude instead.
 #   npx wrangler secret put ANTHROPIC_API_KEY
 
-# Basic abuse protection: at most 20 chat requests a minute per visitor IP.
+# Basic abuse protection: at most 20 chat or email requests a minute per visitor IP.
 [[ratelimits]]
 name = "LIMITER"
 namespace_id = "1001"

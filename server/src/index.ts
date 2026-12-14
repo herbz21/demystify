@@ -16,6 +16,9 @@ export interface Env {
   AI_MODEL?: string;
   // Paid option: set this secret to answer with Claude instead
   ANTHROPIC_API_KEY?: string;
+  // "Email my chart": Resend (free: 100 emails a day, 3,000 a month)
+  RESEND_API_KEY?: string;
+  MAIL_FROM?: string; // e.g. "de.mystify <chart@yourdomain.com>", on a domain verified in Resend
   LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
@@ -95,13 +98,14 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
-    if (req.method !== "POST" || url.pathname !== "/chat") return json({ error: "not_found" }, 404);
+    if (req.method !== "POST" || (url.pathname !== "/chat" && url.pathname !== "/email")) return json({ error: "not_found" }, 404);
 
     if (env.LIMITER) {
       const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
-      const { success } = await env.LIMITER.limit({ key: ip });
+      const { success } = await env.LIMITER.limit({ key: url.pathname + ":" + ip });
       if (!success) return json({ error: "rate_limited" }, 429);
     }
+    if (url.pathname === "/email") return sendChartEmail(req, env);
 
     const raw = await req.text();
     if (raw.length > MAX_BODY) return json({ error: "too_large" }, 413);
@@ -205,4 +209,68 @@ async function askWorkersAI(env: Env, messages: Anthropic.Beta.BetaMessageParam[
   const usesTool = content.some((b) => b.type === "tool_use");
   if (!content.length) content.push({ type: "text", text: "Sorry, I couldn't come up with an answer. Please try asking another way." });
   return json({ content, stop_reason: usesTool ? "tool_use" : "end_turn" });
+}
+
+
+// ---- "Email my chart". The email is built here from plain chart fields, every
+// value escaped, so the endpoint can't be used to send arbitrary content.
+const esc = (v: unknown, max = 400) =>
+  String(v ?? "").slice(0, max).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+type Pillar = { stem: string; branch: string } | null;
+type ChartSummary = {
+  name: string; sign: string;
+  pillars: { hour: Pillar; day: Pillar; month: Pillar; year: Pillar };
+  dayMaster: { title: string; text: string }; strength: string;
+  favourable: { element: string; colours: string; direction: string; activities: string }[];
+  luck: string; year: string; kua: { number: number; best: string[] };
+};
+
+function chartEmail(c: ChartSummary): { subject: string; html: string; text: string } {
+  const name = esc(c.name, 40);
+  const owner = !name || /^me$/i.test(name) ? "Your" : name + "'s";
+  const cols = (["hour", "day", "month", "year"] as const).map((k) => {
+    const p = c.pillars?.[k];
+    return `<td style="padding:10px;border:1px solid #e6dfd9;vertical-align:top;width:25%"><b>${k[0].toUpperCase() + k.slice(1)}</b><br>${p ? esc(p.stem, 60) + "<br>" + esc(p.branch, 60) : "Unknown"}</td>`;
+  }).join("");
+  const fav = (c.favourable ?? []).slice(0, 5).map((f) =>
+    `<li><b>${esc(f.element, 10)}</b>: colours ${esc(f.colours, 80)}; direction ${esc(f.direction, 60)}; try ${esc(f.activities, 120)}</li>`).join("");
+  const best = (c.kua?.best ?? []).slice(0, 4).map((b) => `<li>${esc(b, 60)}</li>`).join("");
+  const html = `<!DOCTYPE html><html><body style="margin:0;background:#f6f2ee;font-family:Arial,sans-serif;color:#1b1714">
+<div style="max-width:600px;margin:0 auto;background:#fff">
+<div style="background:#c0261c;color:#fff;padding:28px 24px"><div style="font-size:28px;font-weight:bold">de.mystify</div>
+<div style="font-size:18px;margin-top:6px">${owner} chart: a${/^[AEIOU]/.test(c.sign ?? "") ? "n" : ""} ${esc(c.sign, 30)}</div></div>
+<div style="padding:24px;line-height:1.55;font-size:16px">
+<h2 style="margin:0 0 8px;font-size:20px">The Four Pillars</h2>
+<table style="border-collapse:collapse;width:100%;font-size:14px;text-align:center"><tr>${cols}</tr></table>
+<h2 style="margin:22px 0 8px;font-size:20px">Day Master: ${esc(c.dayMaster?.title, 80)}</h2>
+<p style="margin:0">${esc(c.dayMaster?.text, 400)} Your Day Master is ${esc(c.strength, 30)}.</p>
+<h2 style="margin:22px 0 8px;font-size:20px">Elements that help you</h2><ul style="padding-left:20px;margin:0">${fav}</ul>
+<h2 style="margin:22px 0 8px;font-size:20px">Timing</h2>
+<p style="margin:0">${esc(c.luck, 200)}<br>${esc(c.year, 200)}</p>
+<h2 style="margin:22px 0 8px;font-size:20px">Your best directions (Kua ${esc(c.kua?.number, 2)})</h2><ul style="padding-left:20px;margin:0">${best}</ul>
+<p style="margin:24px 0 0;font-size:13px;color:#6b625b">For reflection and fun, not professional advice. You received this because someone entered this address in de.mystify; it isn't stored or added to any list.</p>
+</div></div></body></html>`;
+  const text = `de.mystify chart (${c.sign})\n\nDay Master: ${c.dayMaster?.title}\n${c.dayMaster?.text}\n\n${c.luck}\n${c.year}`.slice(0, 2000);
+  return { subject: `Your de.mystify chart: ${String(c.sign ?? "").slice(0, 30)}`, html, text };
+}
+
+async function sendChartEmail(req: Request, env: Env): Promise<Response> {
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json({ error: "not_configured" }, 503);
+  const raw = await req.text();
+  if (raw.length > 20_000) return json({ error: "too_large" }, 413);
+  let body: { to?: string; chart?: ChartSummary };
+  try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
+  const to = String(body.to ?? "").trim();
+  if (to.length > 254 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(to)) return json({ error: "bad_email" }, 400);
+  if (!body.chart || typeof body.chart !== "object") return json({ error: "bad_chart" }, 400);
+  const mail = chartEmail(body.chart);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+  });
+  if (r.status === 429) return json({ error: "rate_limited" }, 429);
+  if (!r.ok) return json({ error: "send_failed" }, 502);
+  return json({ ok: true });
 }

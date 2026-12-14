@@ -112,6 +112,8 @@ button:disabled{opacity:.6;cursor:wait}
 <div class="grid" id="pg"></div>
 <p class="mute" style="font-size:14px">The small coloured tags under each animal are its hidden stems, the extra elements the animal secretly holds. The label in each box is its Ten God, how that symbol relates to you, explained below.</p>
 <div class="rels" id="rels"></div>
+<form class="mailf" data-i="1" novalidate><label for="mail1">Get a copy of this chart by email</label><div class="mrow"><input id="mail1" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form>
+<p class="mute" style="font-size:13px">We only use your email to send this chart. It isn't stored or added to any list.</p>
 </div></section>
 <style>
 #dm{background:var(--panel)}
@@ -325,8 +327,17 @@ dt{font-weight:600}dd{margin:2px 0 0;color:var(--mute)}
 #zc button{width:100%;margin-top:10px;background:var(--red);color:#fff}
 @media (prefers-reduced-motion:reduce){#zc[open]{animation:none}}
 </style>
+<style>
+.mailf{display:grid;gap:6px;margin-top:18px;max-width:560px;text-align:left}
+.mailf label{font-weight:600}
+.mailf .mrow{display:flex;gap:8px;flex-wrap:wrap}
+.mailf input{flex:1 1 200px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.mailf button{background:var(--red)}
+.mailf .mstat{font-size:14px;margin:0;color:var(--mute);min-height:1em}
+#zc .mailf{margin:14px auto 0}
+</style>
 <dialog id="zc" aria-labelledby="zcH"><div class="top"><p>Let’s demystify your fortune</p><h2 id="zcH"></h2><div class="pic" id="zcPic"></div></div>
-<div class="bot"><p id="zcSub" class="mute"></p><p id="zcTxt"></p><button type="button" id="zcGo">See my chart</button></div></dialog>
+<div class="bot"><p id="zcSub" class="mute"></p><p id="zcTxt"></p><button type="button" id="zcGo">See my chart</button><form class="mailf" data-i="2" novalidate><label for="mail2">Get a copy of this chart by email</label><div class="mrow"><input id="mail2" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form></div></dialog>
 <script src="zodiac-art.js"></script>
 <script>{
 // ===== BaZi engine =====
@@ -951,6 +962,33 @@ function revealSign(){
 }
 $('zcGo').addEventListener('click',()=>{$('zc').close();$('pillars').scrollIntoView();});
 $('zc').addEventListener('click',e=>{if(e.target===$('zc'))$('zc').close();});
+// ===== Email a copy of the chart =====
+// Sent by our server (server/, /email) through a free email service. The server
+// builds the email itself from this summary, so it can't be used to send anything else.
+function chartSummary(){
+  const ch=cur.ch,E=cur.E,dm=ch.day.s,d=DM[dm],k=kua(ch.solarYear,cur.inp.male),dirs=KUA_DIRS[k],ny=new Date().getFullYear(),cl=curLuck(ch,ny),yp=pillar(mod(ny-4,10),mod(ny-4,12));
+  const pl=p=>p?{stem:`${p.stem.zh} ${p.stem.py}, ${p.stem.yy} ${p.stem.el}`,branch:`${p.branch.zh} ${p.branch.py}, ${p.branch.animal}`}:null;
+  return {name:cur.name,sign:`${ch.year.stem.el} ${ch.year.branch.animal}`,
+    pillars:{hour:pl(ch.hour),day:pl(ch.day),month:pl(ch.month),year:pl(ch.year)},
+    dayMaster:{title:`${d[0]}: ${d[1]}`,text:d[2]},strength:E.strong?'strong':'in need of support',
+    favourable:E.fav.map(e=>({element:e,colours:TIPS[e].c,direction:TIPS[e].d,activities:TIPS[e].a})),
+    luck:cl?`${cl.startYear} to ${cl.startYear+9}: ${tenGod(dm,cl.s).tr} decade (${tenGod(dm,cl.s).desc})`:'',
+    year:`${ny}: ${yp.stem.el} ${yp.branch.animal}, a ${tenGod(dm,yp.s).tr} year for you (${tenGod(dm,yp.s).desc})`,
+    kua:{number:k,best:GOOD.map((g,i)=>`${DIRN[dirs[i]]} for ${g[1].toLowerCase()}`)}};
+}
+document.querySelectorAll('.mailf').forEach(f=>f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const inp=f.querySelector('input'),st=f.querySelector('.mstat'),btn=f.querySelector('button'),em=inp.value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){st.textContent='Please enter a valid email address.';inp.focus();return;}
+  if(!API_URL||!cur){st.textContent='Emailing works in the de.mystify app and website once the email service is connected.';return;}
+  btn.disabled=true;st.textContent='Sending…';
+  try{
+    const r=await fetch(API_URL.replace(/\/chat$/,'/email'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({to:em,chart:chartSummary()})});
+    const j=await r.json().catch(()=>({}));
+    st.textContent=r.ok?`Sent to ${em}. Check your inbox (and spam folder) in a minute.`:r.status===429?'Too many emails right now. Please try again later.':j.error==='bad_email'?'That email address doesn\'t look right.':'Sorry, the email couldn\'t be sent. Please try again later.';
+  }catch(err){st.textContent='Couldn\'t reach the server. Check your connection and try again.';}
+  finally{btn.disabled=false;}
+}));
 $('f').addEventListener('submit',e=>{e.preventDefault();if(!$('date').value)return;
   const v=formVals(),i=people.findIndex(p=>p.name===v.name);if(i>=0)people[i]=v;else people.push(v);active=v.name;store();drawPeople();
   show();$('pillars').scrollIntoView();revealSign();});

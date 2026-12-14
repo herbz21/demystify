@@ -33,6 +33,8 @@ npx wrangler deploy
 # optional, paid: npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
+For "Email my chart", create a free [Resend](https://resend.com) account (100 emails a day), verify your domain there, run `npx wrangler secret put RESEND_API_KEY`, and set `MAIL_FROM` in `wrangler.toml`.
+
 Then put the deployed address plus `/chat` in `www/config.js` (`window.DEMYSTIFY_API_URL`) and run `npx cap sync`. The server limits each IP to 20 requests a minute.
 
 ## Builds
