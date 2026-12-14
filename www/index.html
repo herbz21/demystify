@@ -1270,7 +1270,7 @@ function revealSign(){
   $('zcPw').innerHTML=J.pw.map(w=>`<span>${w}</span>`).join('');
   $('zcTxt').textContent=J.gift;
   $('zcEl').textContent=ZEL[e];
-  $('zcLuck').innerHTML=`<div><b>${J.num}</b><span>Lucky numbers</span></div><div><b class="sw">${J.col.map(c=>`<i style="background:${ZCOL[c]}" title="${c}"></i>`).join('')}</b><span>${J.col.join(', ')}</span></div><div><b class="fl">${J.fl.split(', ')[0]}</b><span>Lucky flowers: ${J.fl}</span></div>`;
+  $('zcLuck').innerHTML=`<div><b>${J.num}</b><span>Lucky numbers</span></div><div><b class="sw">${J.col.map(c=>`<i style="background:${ZCOL[c]}" title="${c}"></i>`).join('')}</b><span>Lucky colours: ${J.col.join(', ')}. Wear them or keep them around you for a boost.</span></div><div><b class="fl">${J.fl.split(', ')[0]}</b><span>Lucky flowers: ${J.fl}</span></div>`;
   const bud=[...[4,8].map(k=>(b+k)%12),(13-b)%12];
   $('zcBud').innerHTML=bud.map(k=>`<span>${ZodiacArt.svg(k,e)}${ZodiacArt.ANIMALS[k]}</span>`).join('');
   const sim=similar(ch,cur.E||elements(ch));
