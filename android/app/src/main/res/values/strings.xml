@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Demystify</string>
+    <string name="title_activity_main">Demystify</string>
+    <string name="package_name">app.demystify.bazi</string>
+    <string name="custom_url_scheme">app.demystify.bazi</string>
+</resources>

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="config.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1714">
+<title>Plain English BaZi and Qimen</title>
+<meta name="claude:search" content="A plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1b1714,#f3eee9);--mute:light-dark(#6b625b,#a99f97);--line:light-dark(#e6dfd9,#332b26);--panel:light-dark(#f6f2ee,#1f1916);--red:#c0261c;--Wood:#2f8a4e;--Fire:#e0452c;--Earth:#b5863a;--Metal:#7d8894;--Water:#1f5aa0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0 0 .4em}h2{font-size:clamp(26px,4vw,38px)}h3{font-size:20px}
+p{max-width:68ch;margin:.4em 0}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.zh{font-family:"Noto Serif SC",serif}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+#nav{position:sticky;top:0;z-index:10;background:#1b1714;color:#fff;display:flex;gap:4px;padding:max(6px,env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 6px max(5vw,16px,env(safe-area-inset-left));white-space:nowrap}
+#nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
+#nav a:hover,#nav a.on{background:var(--red)}
+#nav .who{margin-left:auto;align-self:center;color:#c9bfb7;font-size:14px;padding-left:12px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav id="nav" class="scroll" aria-label="Sections">
+<a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
+</nav>
+<style>
+#hero{background:var(--red);color:#fff}
+#hero h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+#hero p{color:#ffe9e4}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:0;padding:8px 12px}
+input,select{background:#fff;color:#1b1714}
+input[type=checkbox]{min-height:auto;width:20px;height:20px;accent-color:#1b1714}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}
+button{background:#1b1714;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.note{font-size:13px;margin-top:10px}
+.people{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.people button{background:#fff2ef;color:#7a1610;min-height:40px;padding:6px 14px}
+.people button.on{background:#1b1714;color:#fff}
+.people .x{background:transparent;color:#ffe9e4;text-decoration:underline;padding:6px 8px}
+@media(min-width:500px){label:has(#city){grid-column:span 2}}
+</style>
+<section id="hero" class="band"><div class="wrap">
+<h1>BaZi and Qimen, in plain English</h1>
+<p>BaZi (八字, "eight characters") reads your birth moment as four pairs of symbols, the Four Pillars. Qimen Dunjia (奇門遁甲) reads any moment as a map of the nine directions, for choosing when and where to act. Enter a birth to see both, then ask questions in plain English.</p>
+<div class="people" id="people" aria-label="Saved people"></div>
+<form id="f">
+<label>Name<input id="pname" placeholder="e.g. Me" autocomplete="off" maxlength="40"></label>
+<label>Birth date<input id="date" type="date" required value="1990-03-15"></label>
+<label>Birth time<input id="time" type="time" value="08:30"></label>
+<label>Birth city or time zone<input id="city" list="cities" placeholder="e.g. Melbourne or UTC+10" autocomplete="off"><datalist id="cities"></datalist></label><select id="tz" hidden></select>
+<label>Gender<select id="sex"><option value="m">Male</option><option value="f">Female</option></select></label>
+<label class="chk"><input id="notime" type="checkbox"> I don't know my birth time</label>
+<button type="submit">Read and save chart</button>
+</form>
+<p class="note" id="tzNote">Type your birth city and the time zone is worked out for that date, daylight saving included. Not listed? Pick the nearest city in the same state or country, or type a UTC offset such as UTC+10.</p>
+<p class="note">The form opens with an example birth, 15 March 1990. Saved people stay in this browser only.</p>
+</div></section>
+<style>
+#pillars .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.col{background:var(--panel);border-radius:14px;padding:14px 10px;text-align:center;display:grid;gap:6px;align-content:start}
+.col.dm{outline:3px solid var(--red)}
+.col .lab{font-weight:600}
+.col .sub{font-size:13px;color:var(--mute)}
+.ch{font-size:clamp(40px,9vw,72px);line-height:1;color:#fff;border-radius:12px;padding:10px 0 8px}
+.el{font-size:14px;font-weight:600}
+.tg{font-size:14px;background:var(--bg);border-radius:8px;padding:4px 6px}
+.hid{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.hid span{font-size:13px;padding:2px 6px;border-radius:6px;color:#fff}
+.empty .ch{background:var(--line)!important;color:var(--mute)}
+.rels{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rels span{background:var(--panel);border-radius:8px;padding:4px 10px;font-size:14px}
+@media(max-width:520px){.ch{font-size:34px}.col{padding:10px 4px}.tg,.el{font-size:13px}}
+</style>
+<section id="pillars" class="band"><div class="wrap">
+<h2 id="pt">Your Four Pillars</h2>
+<p class="mute">Read them right to left, the traditional way: Year (your roots and family), Month (your upbringing and career), Day (you and your partner), Hour (your ideas and later life). The top symbol in each pillar is a Heavenly Stem, the bottom one an Earthly Branch (one of the 12 zodiac animals). Each carries one of the five elements: Wood, Fire, Earth, Metal or Water.</p>
+<div class="grid" id="pg"></div>
+<p class="mute" style="font-size:14px">The small coloured tags under each animal are its hidden stems, the extra elements the animal secretly holds. The label in each box is its Ten God, how that symbol relates to you, explained below.</p>
+<div class="rels" id="rels"></div>
+</div></section>
+<style>
+#dm{background:var(--panel)}
+#dm .two{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:24px;align-items:center}
+#dmBig{font-size:120px;line-height:1;text-align:center;color:#fff;border-radius:20px;padding:20px 0}
+@media(max-width:600px){#dm .two{grid-template-columns:1fr}#dmBig{font-size:80px;max-width:160px}}
+</style>
+<section id="dm" class="band"><div class="wrap two">
+<div id="dmBig" class="zh"></div>
+<div><h2 id="dmT"></h2><p id="dmP"></p><p class="mute">Your Day Master (日主, ri zhu) is the top symbol of your Day pillar. BaZi treats it as "you"; every other symbol in the chart is read by how it helps, drains or challenges it.</p></div>
+</div></section>
+<style>
+#tg .fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.fam{background:var(--panel);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.fam h3{margin:0}
+.god{background:var(--bg);border-radius:12px;padding:12px;display:grid;gap:4px}
+.god.off{opacity:.62}
+.god .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.god .nm{font-weight:800;font-size:18px}
+.god .ct{font-size:13px;font-weight:600;border-radius:6px;padding:1px 8px;background:var(--red);color:#fff;white-space:nowrap}
+.god.off .ct{background:var(--line);color:var(--ink)}
+.god p{margin:0;font-size:15px}
+.tgbars{display:grid;gap:8px;margin:14px 0 4px;max-width:760px}
+</style>
+<section id="tg" class="band"><div class="wrap">
+<h2 id="tgT">The Ten Gods in your chart</h2>
+<p>The Ten Gods (十神, shi shen) are the names for how every other symbol in your chart relates to your Day Master. They are not deities. Each element relates to you in one of five ways: the same as you (Self), what you produce (Output), what you control (Wealth), what controls you (Power) and what produces you (Resource). Each comes in two versions: if the symbol shares your Yin or Yang it is the "indirect" one, if not it is the "direct" one.</p>
+<p class="mute" id="tgP"></p>
+<div class="tgbars" id="tgBars"></div>
+<div class="fams" id="tgFams"></div>
+<p class="mute" style="font-size:14px;margin-top:14px">Counts include the hidden stems inside each animal, weighted by strength, and the month counts double. The family roles (father, wife, husband, children) are the traditional ones from classical texts.</p>
+</div></section>
+<style>
+#mean .cards{margin-top:14px}
+#mean .card p{margin:.3em 0 0}
+#ask{background:var(--red);color:#fff}
+#ask>.wrap>p{color:#ffe9e4}
+#ask textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:0;padding:12px;min-height:84px;background:#fff;color:#1b1714;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{background:#fff2ef;color:#7a1610;font-weight:600;min-height:40px;padding:6px 12px;font-size:15px;text-align:left}
+.askrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+#askNew{background:transparent;color:#fff;border:2px solid #ffd0c8}
+#log{display:grid;gap:12px;margin:16px 0}
+.msg{border-radius:14px;padding:14px 16px;max-width:860px}
+.msg.u{background:#1b1714;color:#fff;justify-self:end;max-width:min(640px,92%)}
+.msg.a{background:var(--bg);color:var(--ink)}
+.msg.a p,.msg.a li{max-width:72ch}
+.msg.a ul{padding-left:1.2em;margin:.4em 0}
+.msg .tool{font-size:13px;color:var(--mute);margin:0 0 6px}
+</style>
+<section id="mean" class="band"><div class="wrap">
+<h2>What your chart means in practice</h2>
+<p class="mute">A plain reading of the patterns above, turned into everyday suggestions.</p>
+<div class="cards" id="meanCards"></div>
+</div></section>
+<section id="ask" class="band"><div class="wrap">
+<h2>Ask anything</h2>
+<p>Ask about career, money, relationships, timing or what a term means. Claude reads the chart of the person selected above, their luck periods and this year, and can also work out Qimen charts for any date and time, scan the coming days for the best window and direction, look ahead to future years, and compare you with someone else's birth date. Follow-up questions keep the conversation going.</p>
+<div class="chips" id="chips"></div>
+<div id="log" aria-live="polite"></div>
+<label for="q" style="color:#fff">Your question</label>
+<textarea id="q" placeholder="e.g. When is the best time this week to send my job application, and which way should I face?"></textarea>
+<div class="askrow"><button type="button" id="askGo">Ask</button><button type="button" id="askNew">New conversation</button></div>
+<p class="note" id="askNote" style="color:#ffe9e4">Answers are generated by Claude from the calculated charts, for reflection and ideas, not financial, legal or medical advice. Times are in this device's time zone.</p>
+</div></section>
+<style>
+.bars{display:grid;gap:10px;margin:16px 0 24px}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;gap:10px;align-items:center;font-weight:600}
+.track{background:var(--panel);border-radius:8px;height:28px;overflow:hidden}
+.fill{height:100%;border-radius:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.card h3{display:flex;gap:8px;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.card ul{margin:.3em 0 0;padding-left:1.1em}
+</style>
+<section id="els" class="band"><div class="wrap">
+<h2 id="elT"></h2>
+<p id="elP"></p>
+<div class="bars" id="bars"></div>
+<h3>Elements that help you</h3>
+<p class="mute">These are the elements your chart is short of, or that balance it out. People use them in colours, places, hobbies and careers.</p>
+<div class="cards" id="fav"></div>
+</div></section>
+<style>
+#luck{background:var(--panel)}
+.lrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-top:14px}
+.lp{flex:0 0 170px;scroll-snap-align:start;background:var(--bg);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start}
+.lp.now{outline:3px solid var(--red)}
+.lp .yrs{font-weight:600}
+.lp .pair{display:flex;gap:6px}
+.lp .pair span{flex:1;text-align:center;font-size:30px;color:#fff;border-radius:8px;padding:6px 0}
+.lp p{font-size:14px;margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:#fff;background:var(--red);border-radius:6px;padding:1px 8px;width:max-content}
+#year{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px){#year{grid-template-columns:1fr}}
+</style>
+<section id="luck" class="band"><div class="wrap">
+<h2>Your 10-year luck periods</h2>
+<p class="mute" id="lP"></p>
+<div class="lrow" id="lr"></div>
+<div id="year"></div>
+</div></section>
+<style>
+#fs .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){#fs .two{grid-template-columns:1fr}}
+#cmp{width:100%;max-width:440px;display:block;margin:0 auto}
+.dirs{display:grid;gap:8px;margin-top:10px}
+.dir{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border-radius:12px;padding:10px}
+.dir b.k{display:grid;place-items:center;height:44px;border-radius:10px;font-size:15px}
+.good b.k{background:var(--red);color:#fff}.bad b.k{background:var(--line);color:var(--ink)}
+.dir p{margin:0;font-size:15px}
+</style>
+<section id="fs" class="band"><div class="wrap">
+<h2 id="fsT"></h2>
+<p id="fsP"></p>
+<div class="two">
+<svg id="cmp" viewBox="-220 -220 440 440" role="img" aria-label="Compass of lucky and unlucky directions"></svg>
+<div><h3>Your four best directions</h3><div class="dirs" id="gd"></div>
+<h3 style="margin-top:18px">Directions to avoid facing</h3><div class="dirs" id="bd"></div></div>
+</div>
+<div class="card" style="margin-top:22px"><h3>Putting it to use at home</h3>
+<ul>
+<li>Sit at your desk facing your <b>Success</b> direction.</li>
+<li>Sleep with the top of your head pointing toward your <b>Health</b> or <b>Relationships</b> direction.</li>
+<li>Keep the front door, desk and bed head out of your four directions to avoid where you can.</li>
+<li>Use a phone compass standing in the middle of the room, away from metal and appliances.</li>
+<li>We are in Period 9 (2024 to 2043), a 20-year cycle Feng Shui links with the Fire element, which makes Fire colours and bright south-facing spaces especially valued.</li>
+</ul></div>
+</div></section>
+<style>
+#qm{background:var(--panel)}
+.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+.qbar button{background:var(--bg);color:var(--ink);border:2px solid var(--line)}
+.qbar button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.qbar input{border:2px solid var(--line)}
+#qmInfo{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+#qmInfo span{background:var(--bg);border-radius:8px;padding:4px 10px;font-size:14px}
+.lo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pal{background:var(--bg);border-radius:14px;padding:10px;display:grid;gap:3px;align-content:start;border:3px solid transparent;position:relative}
+.pal.best{border-color:var(--red)}
+.pal .hd{display:flex;justify-content:space-between;gap:4px;font-size:13px;color:var(--mute)}
+.pal .gd{font-weight:600;font-size:14px}
+.pal .st{font-size:14px}
+.pal .dr{font-weight:800;font-size:17px}
+.pal .dr.g{color:var(--red)}
+.pal .stems{display:flex;gap:6px;align-items:baseline;font-size:15px}
+.pal .stems b{font-size:24px}
+.pal .flags{display:flex;flex-wrap:wrap;gap:4px}
+.pal .flag{font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;width:max-content;background:var(--ink);color:var(--bg)}
+.pal .flag.e{background:var(--line);color:var(--ink)}
+.pal .flag.b{background:var(--red);color:#fff}
+.pal.ctr{place-content:center;text-align:center}
+.pal .ctrn{font-size:44px;font-weight:800;line-height:1}
+@media(max-width:560px){.pal{padding:7px}.pal .dr{font-size:15px}.pal .stems b{font-size:19px}.pal .st,.pal .gd{font-size:13px}}
+#qmRead{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+</style>
+<section id="qm" class="band"><div class="wrap">
+<h2>Qimen Dunjia: your timing and direction chart</h2>
+<p>Qimen Dunjia (奇門遁甲, "mysterious gates, hidden Jia") is a Chinese method for picking the best direction and timing for an action. The chart changes every two hours. Each of the nine squares is a compass direction, with South at the top as in Chinese tradition, and holds a Door (the most important layer: what kind of action that direction supports), a Star (the conditions), a Spirit (the hidden influence) and two stems.</p>
+<div class="qbar">
+<button type="button" id="qNow" aria-pressed="true">Right now</button>
+<button type="button" id="qBirth" aria-pressed="false">Birth moment</button>
+<label>Or pick a date and time<input id="qAt" type="datetime-local"></label>
+</div>
+<div id="qmInfo"></div>
+<div class="lo" id="qmGrid"></div>
+<div id="qmRead"></div>
+<p class="mute" style="font-size:14px;margin-top:14px">Red doors are the lucky ones (Open, Rest, Life). "Day" marks the square holding the stem of the day being charted, the traditional stand-in for whoever asks; "Birth" marks the square holding the selected person's own Day Master; "Empty" marks a void square, where things tend to fall through for now. Calculated with the rotating-plate, Chai Bu (拆補) method; "Right now" uses your device's clock and time zone.</p>
+</div></section>
+<style>
+#gl{background:var(--panel)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 28px;margin:16px 0 0}
+dt{font-weight:600}dd{margin:2px 0 0;color:var(--mute)}
+</style>
+<section id="gl" class="band"><div class="wrap">
+<h2>Plain-English glossary</h2>
+<dl>
+<div><dt>BaZi 八字</dt><dd>"Eight characters": the four pillars of your birth year, month, day and hour, two symbols each.</dd></div>
+<div><dt>Heavenly Stem 天干</dt><dd>The top symbol in each pillar. There are ten, one Yin and one Yang version of each element.</dd></div>
+<div><dt>Earthly Branch 地支</dt><dd>The bottom symbol. There are twelve, the zodiac animals, each linked to a season and element.</dd></div>
+<div><dt>Yin and Yang 陰陽</dt><dd>Yang is the outward, active version of an element (a tree, a sun); Yin is the inward, gentle version (a vine, a candle).</dd></div>
+<div><dt>Five elements 五行</dt><dd>Wood feeds Fire, Fire makes Earth (ash), Earth holds Metal, Metal carries Water, Water grows Wood. Each also controls another: Wood breaks Earth, Earth dams Water, Water puts out Fire, Fire melts Metal, Metal cuts Wood.</dd></div>
+<div><dt>Day Master 日主</dt><dd>The top symbol of your Day pillar. It represents you.</dd></div>
+<div><dt>Ten Gods 十神</dt><dd>The ten ways any symbol can relate to your Day Master: Friend, Rob Wealth, Eating God, Hurting Officer, Indirect and Direct Wealth, Seven Killings, Direct Officer, Indirect and Direct Resource.</dd></div>
+<div><dt>Clash 沖</dt><dd>Two animals opposite each other on the zodiac wheel, such as Rat and Horse. A clash brings movement, change and friction to the areas those pillars stand for.</dd></div>
+<div><dt>Combination 合</dt><dd>Two symbols that pull together, such as Rat with Ox. Combinations bring partnership, attraction and ties, sometimes binding you to things.</dd></div>
+<div><dt>Luck pillar 大運</dt><dd>A 10-year period with its own stem and branch that colours that decade of your life.</dd></div>
+<div><dt>Solar year 立春</dt><dd>The BaZi year starts at Li Chun, "start of spring", around 4 February, not 1 January or Chinese New Year.</dd></div>
+<div><dt>Qimen Dunjia 奇門遁甲</dt><dd>A two-hourly chart of the nine directions used to choose where and when to act.</dd></div>
+<div><dt>Eight Doors 八門</dt><dd>The main layer of a Qimen chart. Open, Rest and Life are lucky; Harm, Fear and Death are unlucky; Delusion and Scenery are mixed.</dd></div>
+<div><dt>Yang and Yin Dun 陽遁 陰遁</dt><dd>The chart runs forward from the winter solstice and backward from the summer solstice.</dd></div>
+<div><dt>Ju 局</dt><dd>The chart number (1 to 9) set by the solar term and the day, which fixes where everything starts.</dd></div>
+<div><dt>Kua number 卦數</dt><dd>A Feng Shui number from your birth year and gender that gives your four lucky and four unlucky compass directions (the Eight Mansions method).</dd></div>
+</dl>
+<p class="mute" style="margin-top:24px;font-size:14px">This is a guide for reflection and fun, not a prediction or professional advice. Calculations use the solar calendar and standard BaZi rules (the day changes at midnight). Births within an hour of a solar term change, or near a two-hour boundary, are worth double-checking with a practitioner.</p>
+</div></section>
+<script>{
+// ===== BaZi engine =====
+const STEMS=[
+ {zh:'甲',py:'Jia',el:'Wood',yy:'Yang'},{zh:'乙',py:'Yi',el:'Wood',yy:'Yin'},
+ {zh:'丙',py:'Bing',el:'Fire',yy:'Yang'},{zh:'丁',py:'Ding',el:'Fire',yy:'Yin'},
+ {zh:'戊',py:'Wu',el:'Earth',yy:'Yang'},{zh:'己',py:'Ji',el:'Earth',yy:'Yin'},
+ {zh:'庚',py:'Geng',el:'Metal',yy:'Yang'},{zh:'辛',py:'Xin',el:'Metal',yy:'Yin'},
+ {zh:'壬',py:'Ren',el:'Water',yy:'Yang'},{zh:'癸',py:'Gui',el:'Water',yy:'Yin'}];
+const BRANCHES=[
+ {zh:'子',py:'Zi',animal:'Rat',el:'Water',hidden:[9]},
+ {zh:'丑',py:'Chou',animal:'Ox',el:'Earth',hidden:[5,9,7]},
+ {zh:'寅',py:'Yin',animal:'Tiger',el:'Wood',hidden:[0,2,4]},
+ {zh:'卯',py:'Mao',animal:'Rabbit',el:'Wood',hidden:[1]},
+ {zh:'辰',py:'Chen',animal:'Dragon',el:'Earth',hidden:[4,1,9]},
+ {zh:'巳',py:'Si',animal:'Snake',el:'Fire',hidden:[2,6,4]},
+ {zh:'午',py:'Wu',animal:'Horse',el:'Fire',hidden:[3,5]},
+ {zh:'未',py:'Wei',animal:'Goat',el:'Earth',hidden:[5,3,1]},
+ {zh:'申',py:'Shen',animal:'Monkey',el:'Metal',hidden:[6,8,4]},
+ {zh:'酉',py:'You',animal:'Rooster',el:'Metal',hidden:[7]},
+ {zh:'戌',py:'Xu',animal:'Dog',el:'Earth',hidden:[4,7,3]},
+ {zh:'亥',py:'Hai',animal:'Pig',el:'Water',hidden:[8,0]}];
+const ELS=['Wood','Fire','Earth','Metal','Water'];
+const elIdx=e=>ELS.indexOf(e);
+
+function jdFromUTC(ms){return ms/86400000+2440587.5;}
+function sunLon(jd){ // Meeus low precision apparent longitude
+  const T=(jd-2451545)/36525, r=Math.PI/180;
+  const L0=280.46646+36000.76983*T+0.0003032*T*T;
+  const M=(357.52911+35999.05029*T-0.0001537*T*T)*r;
+  const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(M)+(0.019993-0.000101*T)*Math.sin(2*M)+0.000289*Math.sin(3*M);
+  const om=(125.04-1934.136*T)*r;
+  let l=L0+C-0.00569-0.00478*Math.sin(om);
+  return ((l%360)+360)%360;
+}
+function findTerm(target, startMs, dir){
+  const d=86400000; let a=startMs, la=sunLon(jdFromUTC(a));
+  const diff=l=>((l-target+540)%360)-180;
+  for(let i=0;i<400;i++){
+    const b=a+dir*d, lb=sunLon(jdFromUTC(b));
+    const da=diff(la), db=diff(lb);
+    if((dir>0 && da<0 && db>=0)||(dir<0 && da>=0 && db<0)){
+      let lo=Math.min(a,b), hi=Math.max(a,b);
+      for(let k=0;k<50;k++){const m=(lo+hi)/2; if(diff(sunLon(jdFromUTC(m)))<0) lo=m; else hi=m;}
+      return (lo+hi)/2;
+    }
+    a=b; la=lb;
+  }
+  return null;
+}
+function jdn(y,m,d){const a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;
+  return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045;}
+const pillar=(s,b)=>({s,b,stem:STEMS[s],branch:BRANCHES[b]});
+const mod=(a,n)=>((a%n)+n)%n;
+const idx60=(s,b)=>{for(let i=0;i<60;i++) if(i%10===s&&i%12===b) return i;return 0;};
+
+function calcBazi(inp){
+  const utc=Date.UTC(inp.y,inp.m-1,inp.d,inp.h,inp.min)-inp.offset*3600000;
+  const lon=sunLon(jdFromUTC(utc));
+  let sy=inp.y;
+  const lichun=findTerm(315, Date.UTC(inp.y,0,20), 1);
+  if(utc<lichun) sy--;
+  const year=pillar(mod(sy-4,10),mod(sy-4,12));
+  const mi=Math.floor(mod(lon-315,360)/30);
+  const yinStem=mod((year.s%5)*2+2,10);
+  const month=pillar(mod(yinStem+mi,10),mod(2+mi,12));
+  let dj=jdn(inp.y,inp.m,inp.d);
+  if(inp.timeKnown && inp.ratDay23 && inp.h>=23) dj+=1;
+  const di=mod(dj+49,60);
+  const day=pillar(di%10,di%12);
+  let hour=null;
+  if(inp.timeKnown){
+    const hb=Math.floor((inp.h+1)/2)%12;
+    hour=pillar(mod((day.s%5)*2+hb,10),hb);
+  }
+  const yangYear=year.s%2===0;
+  const forward=(yangYear&&inp.male)||(!yangYear&&!inp.male);
+  const boundary = forward ? 315+30*(mi+1) : 315+30*mi;
+  const t=findTerm(mod(boundary,360), utc, forward?1:-1);
+  const days=Math.abs(t-utc)/86400000;
+  const startAge=days/3;
+  const birthYearFrac=inp.y+(Date.UTC(inp.y,inp.m-1,inp.d)-Date.UTC(inp.y,0,1))/(365.25*86400000);
+  const luck=[];
+  for(let i=1;i<=8;i++){
+    const s=mod(month.s+(forward?i:-i),10), b=mod(month.b+(forward?i:-i),12);
+    const age=startAge+(i-1)*10;
+    luck.push({...pillar(s,b),age,startYear:Math.floor(birthYearFrac+age)});
+  }
+  return {year,month,day,hour,luck,forward,startAge,solarYear:sy,dayIdx:di};
+}
+
+const TEN=[
+ {fam:'Self',same:{zh:'比肩',py:'Bi Jian',tr:'Friend',en:'Companion',desc:'peers, independence, self-reliance',long:'Confidence, independence and doing things your own way.',ppl:'siblings, friends, colleagues',plus:'self-belief, loyalty, staying power',minus:'stubbornness, going it alone'},
+             diff:{zh:'劫財',py:'Jie Cai',tr:'Rob Wealth',en:'Rival',desc:'competition, boldness, sharing or losing resources',long:'Drive, competitiveness and networking, with a habit of money passing through your hands.',ppl:'competitors, risk-taking friends',plus:'courage, persuasion, team spirit',minus:'impulsive spending, rivalry'}},
+ {fam:'Output',same:{zh:'食神',py:'Shi Shen',tr:'Eating God',en:'Creator',desc:'creativity, enjoyment, easy-going talent',long:'Enjoyment of life, food and comfort, natural talent and relaxed self-expression.',ppl:'students, fans, and children (traditionally for women)',plus:'creativity, generosity, calm charm',minus:'complacency, over-indulgence'},
+             diff:{zh:'傷官',py:'Shang Guan',tr:'Hurting Officer',en:'Performer',desc:'expression, rebellion, challenging the rules',long:'Brilliance, sharp speech, performing and innovating, often by breaking the rules.',ppl:'audiences, and children (traditionally for women)',plus:'originality, eloquence, technical flair',minus:'clashing with bosses, saying too much'}},
+ {fam:'Wealth',same:{zh:'偏財',py:'Pian Cai',tr:'Indirect Wealth',en:'Windfall Wealth',desc:'opportunities, deals, side income, risk-taking',long:'Business, deals, investments and side income: money that comes from opportunity rather than wages.',ppl:'father, clients, and romantic partners (traditionally for men)',plus:'entrepreneurship, generosity, social ease',minus:'speculating, spreading yourself thin'},
+             diff:{zh:'正財',py:'Zheng Cai',tr:'Direct Wealth',en:'Steady Wealth',desc:'salary, savings, careful money management',long:'Steady income, savings and practical, hard-working money management.',ppl:'the wife (traditionally for men), employees',plus:'diligence, reliability, budgeting',minus:'penny-pinching, playing it too safe'}},
+ {fam:'Power',same:{zh:'七殺',py:'Qi Sha',tr:'Seven Killings',en:'Challenger',desc:'pressure, ambition, high-stakes responsibility',long:'Pressure, ambition and courage: the energy of taking charge in a crisis.',ppl:'tough bosses, rivals, and the husband or partner (traditionally for women)',plus:'leadership, decisiveness, fearlessness',minus:'stress, harshness, making enemies'},
+             diff:{zh:'正官',py:'Zheng Guan',tr:'Direct Officer',en:'Authority',desc:'status, rules, reputation, structured career',long:'Status, reputation, rules and a structured career path.',ppl:'employers, the law, the husband (traditionally for women), children (traditionally for men)',plus:'integrity, responsibility, respectability',minus:'rigidity, worrying what people think'}},
+ {fam:'Resource',same:{zh:'偏印',py:'Pian Yin',tr:'Indirect Resource',en:'Unusual Mentor',desc:'unconventional learning, intuition, niche skills',long:'Intuition and unusual knowledge, from metaphysics to niche technical skills. Also called the Owl.',ppl:'unconventional teachers, step-parents',plus:'insight, specialist skill, independence of mind',minus:'overthinking, isolation, suspicion'},
+             diff:{zh:'正印',py:'Zheng Yin',tr:'Direct Resource',en:'Mentor',desc:'support, education, protection, recognition',long:'Support, protection, education and qualifications.',ppl:'mother, mentors, patrons',plus:'kindness, learning, being looked after',minus:'dependence, passivity'}}];
+function tenGod(dm,s){
+  const d=mod(elIdx(STEMS[s].el)-elIdx(STEMS[dm].el),5);
+  const t=TEN[d];
+  return (STEMS[s].yy===STEMS[dm].yy)?t.same:t.diff;
+}
+function elements(ch){
+  const sc={Wood:0,Fire:0,Earth:0,Metal:0,Water:0};
+  const ps=[ch.year,ch.month,ch.day,ch.hour].filter(Boolean);
+  ps.forEach(p=>{
+    sc[p.stem.el]+=1;
+    const h=p.branch.hidden, w=[[1],[0.7,0.3],[0.6,0.25,0.15]][h.length-1];
+    const mult = p===ch.month?2:1;
+    h.forEach((s,i)=>sc[STEMS[s].el]+=w[i]*mult);
+  });
+  const dmEl=ch.day.stem.el, dmI=elIdx(dmEl);
+  const resEl=ELS[mod(dmI-1,5)], outEl=ELS[mod(dmI+1,5)], wEl=ELS[mod(dmI+2,5)], pEl=ELS[mod(dmI+3,5)];
+  const support=sc[dmEl]+sc[resEl], drain=sc[outEl]+sc[wEl]+sc[pEl];
+  const ratio=support/(support+drain);
+  const strong=ratio>=0.5;
+  const fav=strong?[outEl,wEl,pEl]:[resEl,dmEl];
+  const unfav=strong?[resEl,dmEl]:[outEl,wEl,pEl];
+  return {sc,ratio,strong,fav,unfav,resEl,outEl,wEl,pEl};
+}
+// Stem and branch interactions
+const STEM_COMBO_EL=['Earth','Metal','Water','Wood','Fire']; // 甲己 乙庚 丙辛 丁壬 戊癸
+function stemRel(a,b){
+  if(Math.abs(a-b)===5) return `${STEMS[a].py} and ${STEMS[b].py} combine (they turn toward ${STEM_COMBO_EL[Math.min(a,b)]})`;
+  return null;
+}
+const TRINES=[[8,0,4,'Water'],[11,3,7,'Wood'],[2,6,10,'Fire'],[5,9,1,'Metal']];
+const PUNISH=[[2,5],[5,8],[2,8],[1,10],[10,7],[1,7],[0,3]];
+function branchRel(a,b){
+  const A=BRANCHES[a].animal,B=BRANCHES[b].animal;
+  if(a===b) return null;
+  if(mod(a-b,12)===6) return `${A} and ${B} clash`;
+  if(mod(a+b,12)===1) return `${A} and ${B} combine (six harmony)`;
+  const t=TRINES.find(t=>t.includes(a)&&t.includes(b)); if(t) return `${A} and ${B} are in the ${t[3]} three-harmony group`;
+  if(PUNISH.some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a))) return `${A} and ${B} punish each other`;
+  if(mod(a+b,12)===7&&mod(a-b,12)!==6) return `${A} and ${B} harm each other`;
+  return null;
+}
+function chartRels(ch){
+  const P=[['Year',ch.year],['Month',ch.month],['Day',ch.day],['Hour',ch.hour]].filter(x=>x[1]), out=[];
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const s=stemRel(P[i][1].s,P[j][1].s), b=branchRel(P[i][1].b,P[j][1].b);
+    if(s) out.push(`${P[i][0]} and ${P[j][0]} stems: ${s}`);
+    if(b) out.push(`${P[i][0]} and ${P[j][0]} branches: ${b}`);
+  }
+  return out;
+}
+function relsWith(ch,p,label){
+  const out=[];
+  [['Year',ch.year],['Month',ch.month],['Day',ch.day],['Hour',ch.hour]].filter(x=>x[1]).forEach(([n,q])=>{
+    const s=stemRel(p.s,q.s), b=branchRel(p.b,q.b);
+    if(s) out.push(`${label} stem with your ${n} stem: ${s}`);
+    if(b) out.push(`${label} branch with your ${n} branch: ${b}`);
+    if(p.b===q.b) out.push(`${label} repeats your ${n} branch (${q.branch.animal})`);
+  });
+  return out;
+}
+function reduce(n){while(n>9)n=String(n).split('').reduce((a,b)=>a+ +b,0);return n;}
+function kua(solarYear,male){
+  const r=reduce(solarYear%100); const c21=solarYear>=2000;
+  let k;
+  if(male){k=(c21?9:10)-r; if(k<=0)k+=9; if(k>9)k-=9; if(k===5)k=2;}
+  else{k=reduce(r+(c21?6:5)); if(k===5)k=8;}
+  return k;
+}
+const KUA_DIRS={1:['SE','E','S','N','W','NE','NW','SW'],2:['NE','W','NW','SW','E','SE','S','N'],3:['S','N','SE','E','SW','NW','NE','W'],4:['N','S','E','SE','NW','SW','W','NE'],6:['W','NE','SW','NW','SE','E','N','S'],7:['NW','SW','NE','W','N','S','SE','E'],8:['SW','NW','W','NE','S','N','E','SE'],9:['E','SE','N','S','NE','W','SW','NW']};
+const DM={
+0:['Jia, Yang Wood','the tall tree','Upright, principled and growth-minded. You like to lead, stand your ground and build things that last. You can be stubborn, so learning when to bend is your big lesson.'],
+1:['Yi, Yin Wood','the climbing vine','Flexible, social and quietly persistent. You find a way around obstacles and do well by connecting with the right people. Your challenge is not losing yourself in others.'],
+2:['Bing, Yang Fire','the sun','Warm, generous and hard to ignore. You light up a room and like to be seen and to help. Burnout and over-promising are the risks.'],
+3:['Ding, Yin Fire','the candle flame','Thoughtful, perceptive and steady. You bring focused warmth, insight and care for the people close to you. You can overthink and need people around you who are good for you.'],
+4:['Wu, Yang Earth','the mountain','Reliable, protective and patient. People lean on you and you are slow to be moved. You can be stubborn or slow to change.'],
+5:['Ji, Yin Earth','the fertile field','Practical, nurturing and adaptable. You are good at growing things, whether people, projects or money, from the ground up. You absorb a lot from others, so protecting your own energy matters.'],
+6:['Geng, Yang Metal','the sword or raw ore','Direct, decisive and loyal. You like action, fairness and a challenge, and you get sharper under pressure. You can come across as blunt.'],
+7:['Xin, Yin Metal','the jewel','Refined, detail-focused and image-aware. You value quality, polish and being appreciated. You can be sensitive to criticism.'],
+8:['Ren, Yang Water','the ocean or great river','Big-picture, adventurous and resourceful. You think fast, adapt and like freedom and movement. Restlessness is the trap.'],
+9:['Gui, Yin Water','the rain and mist','Intuitive, imaginative and gentle. You notice what others miss and influence quietly. You can drift or worry without structure.']};
+const TIPS={
+Wood:{c:'green, teal',d:'East',a:'plants, gardening, learning, teaching, writing, bush walks',w:'education, publishing, design, health and wellbeing, timber and furniture'},
+Fire:{c:'red, orange, pink, purple',d:'South',a:'sunlight, exercise, socialising, public speaking, cooking',w:'media, marketing, energy, hospitality, technology and screens'},
+Earth:{c:'yellow, beige, brown, terracotta',d:'Centre, North-east and South-west',a:'cooking, pottery, routines, time on the land',w:'property, construction, agriculture, admin, consulting'},
+Metal:{c:'white, silver, gold, grey',d:'West and North-west',a:'decluttering, structure, music, martial arts',w:'finance, law, engineering, machinery, precision work'},
+Water:{c:'black, navy, blue',d:'North',a:'swimming, travel, reading, reflection',w:'logistics, trade, communication, research, the water industry'}};
+const DIRN={N:'North',NE:'North-east',E:'East',SE:'South-east',S:'South',SW:'South-west',W:'West',NW:'North-west',Centre:'Centre'};
+const GOOD=[['Sheng Qi 生氣','Success','wealth, career and energy'],['Tian Yi 天醫','Health','health and recovery'],['Yan Nian 延年','Relationships','love, family and harmony'],['Fu Wei 伏位','Stability','calm, clarity and personal growth']];
+const BAD=[['Huo Hai 禍害','Mishaps','small setbacks and irritations'],['Wu Gui 五鬼','Five Ghosts','arguments, gossip and theft'],['Liu Sha 六煞','Six Killings','legal trouble and setbacks'],['Jue Ming 絕命','Total Loss','the most draining direction']];
+const $=id=>document.getElementById(id);
+const col=e=>`var(--${e})`;
+const elWord=e=>({Wood:'growth',Fire:'warmth and visibility',Earth:'stability',Metal:'structure',Water:'flow and ideas'})[e];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function relText(dm,el){const i=mod(elIdx(el)-elIdx(STEMS[dm].el),5);return ['your own element (support)','your output (talent and expression)','your wealth element','your pressure element (career, discipline)','your resource element (support and learning)'][i];}
+
+let cur=null; // {inp,ch,E,name}
+function render(inp,name){
+  lastInp=inp;
+  const ch=calcBazi(inp), dm=ch.day.s, E=elements(ch);
+  cur={inp,ch,E,name:name||'Me'};
+  $('who').textContent='Reading: '+cur.name;
+  setTimeout(renderQm,0);
+  const order=[['Hour','ideas, children, later life',ch.hour],['Day','you and your partner',ch.day],['Month','career, parents, upbringing',ch.month],['Year','roots, family, early life',ch.year]];
+  $('pg').innerHTML=order.map(([n,sub,p])=>{
+    if(!p) return `<div class="col empty"><div class="lab">${n}</div><div class="sub">${sub}</div><div class="ch zh">?</div><div class="sub">Birth time not known</div><div class="ch zh">?</div></div>`;
+    const tg=n==='Day'?{tr:'Day Master',en:'you'}:tenGod(dm,p.s);
+    return `<div class="col${n==='Day'?' dm':''}"><div class="lab">${n}</div><div class="sub">${sub}</div>
+    <div class="ch zh" style="background:${col(p.stem.el)}">${p.stem.zh}</div>
+    <div class="el">${p.stem.py} · ${p.stem.yy} ${p.stem.el}</div><div class="tg"><b>${tg.tr}</b><br><span class="mute">${tg.en}</span></div>
+    <div class="ch zh" style="background:${col(p.branch.el)}">${p.branch.zh}</div>
+    <div class="el">${p.branch.py} · ${p.branch.animal}</div>
+    <div class="hid">${p.branch.hidden.map(s=>`<span style="background:${col(STEMS[s].el)}" title="${tenGod(dm,s).tr}">${STEMS[s].el}</span>`).join('')}</div></div>`;}).join('');
+  $('pt').textContent=`${cur.name==='Me'?'Your':cur.name+"'s"} Four Pillars: ${ch.year.stem.el} ${ch.year.branch.animal} year`;
+  const rl=chartRels(ch);
+  $('rels').innerHTML=rl.length?'<span><b>Links inside the chart</b></span>'+rl.map(r=>`<span>${r}</span>`).join(''):'<span>No clashes or combinations between the pillars.</span>';
+  const d=DM[dm];
+  $('dmBig').textContent=STEMS[dm].zh;$('dmBig').style.background=col(STEMS[dm].el);
+  $('dmT').textContent=`${cur.name==='Me'?'You are':cur.name+' is'} ${d[0]}: ${d[1]}`;
+  $('dmP').textContent=d[2];
+  const tot=Object.values(E.sc).reduce((a,b)=>a+b,0), mx=Math.max(...Object.values(E.sc));
+  const missing=ELS.filter(e=>E.sc[e]===0);
+  $('elT').textContent=E.strong?`Your ${STEMS[dm].el} is strong: you shine by putting it to use`:`Your ${STEMS[dm].el} needs support`;
+  $('elP').textContent=(E.strong?`Most of your chart backs up your Day Master, so you have plenty of energy and do best when it flows out into work, money and challenges.`:`More of your chart pulls energy away from your Day Master than feeds it, so you do best when you top up the elements that support you.`)+(missing.length?` Your chart has no ${missing.join(' or ')} at all, which makes ${missing.length>1?'those elements':'it'} stand out when ${missing.length>1?'they arrive':'it arrives'} in a luck period or year.`:'')+` The month counts double because it sets the season you were born in.`;
+  $('bars').innerHTML=ELS.map(e=>`<div class="bar"><span>${e}</span><div class="track"><div class="fill" style="width:${(E.sc[e]/mx*100).toFixed(0)}%;background:${col(e)}"></div></div><span>${Math.round(E.sc[e]/tot*100)}%</span></div><div class="mute" style="font-size:13px;margin:-6px 0 0 80px">${relText(dm,e)}</div>`).join('');
+  $('fav').innerHTML=E.fav.map(e=>{const t=TIPS[e];return `<div class="card"><h3><span class="dot" style="background:${col(e)}"></span>${e}: ${elWord(e)}</h3><ul><li>Colours: ${t.c}</li><li>Direction: ${t.d}</li><li>Activities: ${t.a}</li><li>Work areas: ${t.w}</li></ul></div>`}).join('');
+  const tgc={}, where={};
+  const allP=[['Year',ch.year],['Month',ch.month],['Day',ch.day],['Hour',ch.hour]].filter(x=>x[1]);
+  allP.forEach(([n,p])=>{
+    if(n!=='Day'){const g=tenGod(dm,p.s).tr;tgc[g]=(tgc[g]||0)+1;(where[g]=where[g]||[]).push(n+' stem');}
+    const w=[[1],[0.7,0.3],[0.6,0.25,0.15]][p.branch.hidden.length-1], mult=n==='Month'?2:1;
+    p.branch.hidden.forEach((hs,i)=>{const g=tenGod(dm,hs).tr;tgc[g]=(tgc[g]||0)+w[i]*mult;(where[g]=where[g]||[]).push(n+' '+p.branch.animal+(i?' (hidden)':''));});
+  });
+  const fams=TEN.map(t=>({fam:t.fam,gods:[t.same,t.diff],tot:(tgc[t.same.tr]||0)+(tgc[t.diff.tr]||0)}));
+  const ftot=fams.reduce((a,f)=>a+f.tot,0), fmx=Math.max(...fams.map(f=>f.tot));
+  const ranked=Object.entries(tgc).sort((a,b)=>b[1]-a[1]);
+  const absent=TEN.flatMap(t=>[t.same,t.diff]).filter(g=>!tgc[g.tr]).map(g=>g.tr);
+  $('tgP').textContent=`The strongest are ${ranked.slice(0,2).map(r=>r[0]).join(' and ')}.`+(absent.length?` Missing altogether: ${absent.join(', ')}. A missing Ten God tends to show up as a theme when a luck period or year brings it.`:'');
+  const famCol={Self:STEMS[dm].el,Output:E.outEl,Wealth:E.wEl,Power:E.pEl,Resource:E.resEl};
+  $('tgBars').innerHTML=fams.map(f=>`<div class="bar"><span>${f.fam}</span><div class="track"><div class="fill" style="width:${(f.tot/fmx*100).toFixed(0)}%;background:${col(famCol[f.fam])}"></div></div><span>${Math.round(f.tot/ftot*100)}%</span></div>`).join('');
+  $('tgFams').innerHTML=fams.map(f=>`<div class="fam"><h3>${f.fam} <span class="mute" style="font-size:15px;font-weight:400">${famCol[f.fam]} for you</span></h3>`+f.gods.map(g=>{const c=tgc[g.tr]||0;
+    return `<div class="god${c?'':' off'}"><div class="top"><span class="nm">${g.tr} <span class="zh mute" style="font-size:15px">${g.zh}</span></span><span class="ct">${c?'×'+c.toFixed(1).replace('.0',''):'Not in chart'}</span></div>
+    <div class="mute" style="font-size:14px">${g.py}, plain name: ${g.en}</div><p>${g.long}</p><p><b>Strengths:</b> ${g.plus}. <b>Watch for:</b> ${g.minus}.</p><p><b>People:</b> ${g.ppl}.</p>${c?`<p class="mute" style="font-size:14px">Found in: ${[...new Set(where[g.tr])].join(', ')}</p>`:''}</div>`}).join('')+'</div>').join('');
+  practical(ch,E,tgc,fams);
+  const now=new Date(), ny=now.getFullYear()+now.getMonth()/12;
+  $('lP').textContent=`The luck periods run ${ch.forward?'forward':'backward'} through the calendar and start at about age ${ch.startAge.toFixed(1)}. Each brings a new stem (first 5 years felt most) and branch (last 5 years). A period that brings the helpful elements (${E.fav.join(', ')}) tends to feel easier.`;
+  $('lr').innerHTML=ch.luck.map((l,i)=>{
+    const nx=ch.luck[i+1], isNow=ny>=l.startYear&&ny<(nx?nx.startYear:l.startYear+10);
+    const tg=tenGod(dm,l.s), good=[l.stem.el,l.branch.el].filter(e=>E.fav.includes(e)).length;
+    return `<div class="lp${isNow?' now':''}">${isNow?'<span class="tag">Now</span>':''}<div class="yrs">${l.startYear} to ${l.startYear+9}</div><div class="mute" style="font-size:13px">Age ${Math.round(l.age)} to ${Math.round(l.age)+9}</div>
+    <div class="pair zh"><span style="background:${col(l.stem.el)}">${l.stem.zh}</span><span style="background:${col(l.branch.el)}">${l.branch.zh}</span></div>
+    <p><b>${l.stem.py} ${l.branch.py}</b>, ${l.stem.el} ${l.branch.animal}</p><p><b>${tg.tr}</b> (${tg.en}) decade: ${tg.desc}.</p><p class="mute">${good===2?'Both halves bring helpful elements.':good===1?'One half brings a helpful element.':'A testing decade for growth.'}</p></div>`}).join('');
+  const nowEl=$('lr').querySelector('.now'); if(nowEl) $('lr').scrollLeft=nowEl.offsetLeft-$('lr').offsetLeft-10;
+  const yrs=[now.getFullYear(),now.getFullYear()+1].map(y=>{const s=mod(y-4,10),b=mod(y-4,12);return {y,p:pillar(s,b)}});
+  $('year').innerHTML=yrs.map(({y,p})=>{const tg=tenGod(dm,p.s),g=[p.stem.el,p.branch.el].filter(e=>E.fav.includes(e)).length,rr=relsWith(ch,p,'The year');
+    return `<div class="card"><h3>${y}: ${p.stem.el} ${p.branch.animal} <span class="zh">${p.stem.zh}${p.branch.zh}</span></h3><p>Starts around 4 February ${y}. For you it is a <b>${tg.tr}</b> (${tg.en}) year: ${tg.desc}. ${g===2?'It brings two of your helpful elements, a good year to push forward.':g===1?'It brings one of your helpful elements.':'It brings elements you have plenty of, so pace yourself.'}</p>${rr.length?`<p class="mute">${rr.join('. ')}.</p>`:''}</div>`}).join('');
+  const k=kua(ch.solarYear,inp.male), dirs=KUA_DIRS[k], east=[1,3,4,9].includes(k);
+  if(chartCtx)chartCtx.kua={number:k,group:east?'East':'West',bestDirections:{success:dirs[0],health:dirs[1],relationships:dirs[2],stability:dirs[3]},avoid:dirs.slice(4)};
+  $('fsT').textContent=`Feng Shui: the Kua number is ${k}`;
+  $('fsP').textContent=`This is the ${east?'East':'West'} group (${east?'North, South, East and South-east':'West, North-west, South-west and North-east'} suit best). The Kua number comes from the solar birth year (${ch.solarYear}) and gender. Face the good directions when you work, sleep and talk business.`;
+  const mk=(arr,lab,cls,off)=>lab.map((g,i)=>`<div class="dir ${cls}"><b class="k">${arr[i+off]}</b><p><b>${DIRN[arr[i+off]]}: ${g[1]}</b><br><span class="mute">${g[0]}, ${g[2]}</span></p></div>`).join('');
+  $('gd').innerHTML=mk(dirs,GOOD,'good',0);$('bd').innerHTML=mk(dirs,BAD,'bad',4);
+  const ang={N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315};
+  const info={};dirs.forEach((dd,i)=>info[dd]=i<4?['good',GOOD[i][1]]:['bad',BAD[i-4][1]]);
+  const pt=(a,r)=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r].map(v=>v.toFixed(1));
+  $('cmp').innerHTML=Object.keys(ang).map(dd=>{const a=ang[dd],[x1,y1]=pt(a-22.5,200),[x2,y2]=pt(a+22.5,200),[x3,y3]=pt(a+22.5,70),[x4,y4]=pt(a-22.5,70),[tx,ty]=pt(a,138),g=info[dd][0]==='good';
+    return `<path d="M${x4} ${y4}L${x1} ${y1}A200 200 0 0 1 ${x2} ${y2}L${x3} ${y3}A70 70 0 0 0 ${x4} ${y4}Z" fill="${g?'var(--red)':'var(--panel)'}" stroke="var(--bg)" stroke-width="3"/><text x="${tx}" y="${(+ty-9).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="24" font-weight="800" fill="${g?'#fff':'var(--ink)'}">${dd}</text><text x="${tx}" y="${(+ty+16).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="${g?'#fff':'var(--mute)'}">${info[dd][1]}</text>`}).join('')+`<circle r="66" fill="var(--bg)"/><text y="-8" text-anchor="middle" font-size="40" font-weight="800" fill="var(--ink)">${k}</text><text y="22" text-anchor="middle" font-size="14" fill="var(--mute)">Kua</text>`;
+}
+const CITIES=[
+['Melbourne, Australia','Australia/Melbourne'],['Sydney, Australia','Australia/Sydney'],['Canberra, Australia','Australia/Sydney'],['Brisbane, Australia','Australia/Brisbane'],['Gold Coast, Australia','Australia/Brisbane'],['Adelaide, Australia','Australia/Adelaide'],['Perth, Australia','Australia/Perth'],['Hobart, Australia','Australia/Hobart'],['Darwin, Australia','Australia/Darwin'],['Geelong, Australia','Australia/Melbourne'],['Newcastle, Australia','Australia/Sydney'],['Cairns, Australia','Australia/Brisbane'],['Townsville, Australia','Australia/Brisbane'],['Broken Hill, Australia','Australia/Broken_Hill'],
+['Auckland, New Zealand','Pacific/Auckland'],['Wellington, New Zealand','Pacific/Auckland'],['Christchurch, New Zealand','Pacific/Auckland'],
+['Beijing, China','Asia/Shanghai'],['Shanghai, China','Asia/Shanghai'],['Guangzhou, China','Asia/Shanghai'],['Shenzhen, China','Asia/Shanghai'],['Chengdu, China','Asia/Shanghai'],['Hong Kong','Asia/Hong_Kong'],['Macau','Asia/Macau'],['Taipei, Taiwan','Asia/Taipei'],['Singapore','Asia/Singapore'],['Kuala Lumpur, Malaysia','Asia/Kuala_Lumpur'],['Penang, Malaysia','Asia/Kuala_Lumpur'],['Kuching, Malaysia','Asia/Kuching'],['Jakarta, Indonesia','Asia/Jakarta'],['Bali, Indonesia','Asia/Makassar'],['Manila, Philippines','Asia/Manila'],['Cebu, Philippines','Asia/Manila'],['Davao, Philippines','Asia/Manila'],['Bangkok, Thailand','Asia/Bangkok'],['Ho Chi Minh City, Vietnam','Asia/Ho_Chi_Minh'],['Hanoi, Vietnam','Asia/Bangkok'],['Phnom Penh, Cambodia','Asia/Phnom_Penh'],['Yangon, Myanmar','Asia/Yangon'],['Seoul, South Korea','Asia/Seoul'],['Tokyo, Japan','Asia/Tokyo'],['Osaka, Japan','Asia/Tokyo'],
+['Delhi, India','Asia/Kolkata'],['Mumbai, India','Asia/Kolkata'],['Colombo, Sri Lanka','Asia/Colombo'],['Karachi, Pakistan','Asia/Karachi'],['Dhaka, Bangladesh','Asia/Dhaka'],['Kathmandu, Nepal','Asia/Kathmandu'],['Dubai, UAE','Asia/Dubai'],['Tehran, Iran','Asia/Tehran'],['Istanbul, Turkey','Europe/Istanbul'],['Tel Aviv, Israel','Asia/Jerusalem'],
+['London, UK','Europe/London'],['Manchester, UK','Europe/London'],['Edinburgh, UK','Europe/London'],['Dublin, Ireland','Europe/Dublin'],['Paris, France','Europe/Paris'],['Berlin, Germany','Europe/Berlin'],['Amsterdam, Netherlands','Europe/Amsterdam'],['Madrid, Spain','Europe/Madrid'],['Rome, Italy','Europe/Rome'],['Athens, Greece','Europe/Athens'],['Lisbon, Portugal','Europe/Lisbon'],['Stockholm, Sweden','Europe/Stockholm'],['Warsaw, Poland','Europe/Warsaw'],['Moscow, Russia','Europe/Moscow'],
+['Johannesburg, South Africa','Africa/Johannesburg'],['Cairo, Egypt','Africa/Cairo'],['Lagos, Nigeria','Africa/Lagos'],['Nairobi, Kenya','Africa/Nairobi'],
+['New York, USA','America/New_York'],['Los Angeles, USA','America/Los_Angeles'],['San Francisco, USA','America/Los_Angeles'],['Chicago, USA','America/Chicago'],['Houston, USA','America/Chicago'],['Denver, USA','America/Denver'],['Phoenix, USA','America/Phoenix'],['Honolulu, USA','Pacific/Honolulu'],['Toronto, Canada','America/Toronto'],['Vancouver, Canada','America/Vancouver'],['Mexico City, Mexico','America/Mexico_City'],['São Paulo, Brazil','America/Sao_Paulo'],['Buenos Aires, Argentina','America/Argentina/Buenos_Aires'],['Lima, Peru','America/Lima'],['Santiago, Chile','America/Santiago'],
+['Suva, Fiji','Pacific/Fiji'],['Port Moresby, Papua New Guinea','Pacific/Port_Moresby'],['Nouméa, New Caledonia','Pacific/Noumea']];
+const CZ=Object.fromEntries(CITIES);
+function zoneOffset(zone,y,m,d,h,mi){
+  const want=Date.UTC(y,m-1,d,h,mi);let g=want;
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+  for(let i=0;i<3;i++){const p=Object.fromEntries(f.formatToParts(new Date(g)).map(x=>[x.type,+x.value]));g=want-(Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute)-g);}
+  return (want-g)/3600000;
+}
+const fmtOff=o=>`UTC${o<0?'−':'+'}${Math.trunc(Math.abs(o))}${Math.abs(o)%1?':'+String(Math.round(Math.abs(o)%1*60)).padStart(2,'0'):''}`;
+function syncTz(){
+  const v=$('city').value.trim(), man=[...tz.options].find(x=>x.textContent===v.replace('-','−'));
+  if(man){tz.value=man.value;$('tzNote').textContent=`Using ${man.textContent}. Remember to add an hour if daylight saving was on.`;return;}
+  const z=CZ[v]; if(!z||!$('date').value){$('tzNote').textContent='Pick a city or a UTC offset from the list.';return;}
+  const [y,m,d]=$('date').value.split('-').map(Number),[h,mi]=($('time').value||'12:00').split(':').map(Number);
+  let o; try{o=zoneOffset(z,y,m,d,h,mi);}catch(e){return;}
+  const std=Math.min(zoneOffset(z,y,1,15,12,0),zoneOffset(z,y,7,15,12,0));
+  if([...tz.options].some(x=>+x.value===o)) tz.value=o;
+  $('tzNote').textContent=`${$('city').value} on that date was ${fmtOff(o)}${o>std?', with daylight saving on':''}. `;
+}
+// ===== Qimen Dunjia (hour chart, rotating plate, Chai Bu method) =====
+const TERMS=['Winter Solstice','Minor Cold','Major Cold','Start of Spring','Rain Water','Insects Awaken','Spring Equinox','Clear and Bright','Grain Rain','Start of Summer','Grain Buds','Grain in Ear','Summer Solstice','Minor Heat','Major Heat','Start of Autumn','End of Heat','White Dew','Autumn Equinox','Cold Dew','Frost Descent','Start of Winter','Minor Snow','Major Snow'];
+const TERMS_ZH=['冬至','小寒','大寒','立春','雨水','驚蟄','春分','清明','穀雨','立夏','小滿','芒種','夏至','小暑','大暑','立秋','處暑','白露','秋分','寒露','霜降','立冬','小雪','大雪'];
+const JU=[[1,7,4],[2,8,5],[3,9,6],[8,5,2],[9,6,3],[1,7,4],[3,9,6],[4,1,7],[5,2,8],[4,1,7],[5,2,8],[6,3,9],
+          [9,3,6],[8,2,5],[7,1,4],[2,5,8],[1,4,7],[9,3,6],[7,1,4],[6,9,3],[5,8,2],[6,9,3],[5,8,2],[4,7,1]];
+const QI=[4,5,6,7,8,9,3,2,1];
+const RING=[1,8,3,4,9,2,7,6];
+const STARS={1:'Peng',2:'Rui',3:'Chong',4:'Fu',5:'Qin',6:'Xin',7:'Zhu',8:'Ren',9:'Ying'};
+const DOORS={1:'Rest',8:'Life',3:'Harm',4:'Delusion',9:'Scenery',2:'Death',7:'Fear',6:'Open'};
+const GODS=['Chief','Snake','Moon','Harmony','Tiger','Tortoise','Earth','Heaven'];
+const XUN_YI=[4,5,6,7,8,9];
+function calcQimen(inp){
+  const utc=Date.UTC(inp.y,inp.m-1,inp.d,inp.h,inp.min)-inp.offset*3600000;
+  const lon=sunLon(jdFromUTC(utc));
+  const ti=Math.floor(mod(lon-270,360)/15), yang=ti<12;
+  let dj=jdn(inp.y,inp.m,inp.d); if(inp.h>=23) dj+=1;
+  const di=mod(dj+49,60);
+  const hb=Math.floor((inp.h+1)/2)%12, hs=mod((di%10%5)*2+hb,10);
+  const hi=idx60(hs,hb);
+  const ft=mod(di-(di%5),60), fb=ft%12;
+  const yuan=[0,6,3,9].includes(fb)?0:[2,8,5,11].includes(fb)?1:2;
+  const ju=JU[ti][yuan];
+  const earth={}; for(let k=0;k<9;k++){const p=yang?mod(ju-1+k,9)+1:mod(ju-1-k,9)+1; earth[p]=QI[k];}
+  const find=s=>+Object.keys(earth).find(p=>earth[p]===s);
+  const xun=Math.floor(hi/10), yi=XUN_YI[xun];
+  const fuPal=find(yi);
+  const starOrig=fuPal===5?2:fuPal;
+  const hStem=hs===0?yi:hs;
+  let tgt=find(hStem); if(tgt===5) tgt=2;
+  const shift=RING.indexOf(tgt)-RING.indexOf(starOrig);
+  const pal={};
+  for(let p=1;p<=9;p++) pal[p]={earth:earth[p],extra:p===2?earth[5]:null};
+  RING.forEach((p,i)=>{const from=RING[mod(i-shift,8)];
+    pal[p].star=STARS[from]; pal[p].heaven=earth[from];
+    if(from===2){pal[p].star2='Qin';pal[p].heaven2=earth[5];}});
+  const steps=hi%10; let dp=fuPal;
+  for(let k=0;k<steps;k++) dp=yang?(dp%9)+1:mod(dp-2,9)+1;
+  if(dp===5) dp=2;
+  const doorOrig=fuPal===5?2:fuPal;
+  const dshift=RING.indexOf(dp)-RING.indexOf(doorOrig);
+  RING.forEach((p,i)=>{pal[p].door=DOORS[RING[mod(i-dshift,8)]];});
+  const start=RING.indexOf(tgt);
+  GODS.forEach((g,k)=>{pal[RING[mod(start+(yang?k:-k),8)]].god=g;});
+  const vb=[mod(10-2*xun,12),mod(11-2*xun,12)];
+  return {term:ti,yang,yuan,ju,pal,dayIdx:di,hourIdx:hi,dutyStar:STARS[starOrig===2&&fuPal===5?5:starOrig],dutyDoor:DOORS[doorOrig],dutyStarPal:tgt,dutyDoorPal:dp,xun,voidB:vb};
+}
+const QD={Open:['開','g','new starts, job hunting, business, meeting important people'],Rest:['休','g','rest, relationships, asking favours, smoothing things over'],Life:['生','g','money, property, growth, investing'],Harm:['傷','b','conflict and injury; only for competition or chasing debts'],Delusion:['杜','n','hiding, privacy, research; blocks most other things'],Scenery:['景','n','documents, exams, publicity, planning'],Death:['死','b','endings; avoid for anything new'],Fear:['驚','b','shocks, worry and disputes']};
+const QS={Peng:['蓬','b','bold risk, hidden danger'],Rui:['芮','b','problems and slow progress, good for study'],Chong:['沖','n','fast action and drive'],Fu:['輔','g','learning, culture, helpful people'],Qin:['禽','g','balance and the centre'],Xin:['心','g','planning, healing, leadership'],Zhu:['柱','b','criticism, gossip, damage'],Ren:['任','g','steady progress, property, patience'],Ying:['英','n','visibility and fame, but tempers flare']};
+const QG={Chief:['值符','g','authority and protection'],Snake:['螣蛇','b','anxiety and odd surprises'],Moon:['太陰','g','quiet help, privacy, plans'],Harmony:['六合','g','partnerships and deals'],Tiger:['白虎','b','force, pressure, danger'],Tortoise:['玄武','b','theft, deceit, gossip'],Earth:['九地','g','stability, patience, defence'],Heaven:['九天','g','bold moves, expansion, travel']};
+const PDIR={1:'N',8:'NE',3:'E',4:'SE',9:'S',2:'SW',7:'W',6:'NW',5:'Centre'};
+const BR_PAL=[1,8,8,3,4,4,9,2,2,7,6,6];
+const sc=(t,k)=>t[k][1]==='g'?1:t[k][1]==='b'?-1:0;
+const stemOf=i=>i%10===0?XUN_YI[Math.floor(i/10)]:i%10; // Jia hides under its Yi
+// Full Qimen reading as plain data
+function qmData(inp){
+  const q=calcQimen(inp), gz=i=>STEMS[i%10].py+' '+BRANCHES[i%12].py;
+  const dStem=stemOf(q.dayIdx), voidP=q.voidB.map(b=>BR_PAL[b]);
+  const bStem=cur?stemOf(cur.ch.dayIdx):null;
+  const palaces=[1,8,3,4,9,2,7,6].map(p=>{const x=q.pal[p],empty=voidP.includes(p);
+    return {p,dir:PDIR[p],door:x.door,star:x.star+(x.star2?' + Qin':''),spirit:x.god,heaven:x.heaven,heaven2:x.heaven2,earth:x.earth,extra:x.extra,empty,
+      day:x.heaven===dStem||x.heaven2===dStem, birth:bStem!=null&&(x.heaven===bStem||x.heaven2===bStem),
+      score:2*sc(QD,x.door)+sc(QS,x.star)+sc(QG,x.god)-(empty?2:0)};});
+  const best=palaces.reduce((a,b)=>b.score>a.score?b:a);
+  return {q,palaces,best,day:gz(q.dayIdx),hour:gz(q.hourIdx),term:TERMS[q.term],dun:(q.yang?'Yang':'Yin')+' Dun '+q.ju};
+}
+const pad=n=>String(n).padStart(2,'0');
+const deviceInp=(y,m,d,h,mi)=>({y,m,d,h,min:mi,offset:-new Date(y,m-1,d,h,mi).getTimezoneOffset()/60});
+function qmText(inp){
+  const r=qmData(inp);
+  return {when:`${inp.y}-${pad(inp.m)}-${pad(inp.d)} ${pad(inp.h)}:${pad(inp.min)} (two-hour window ${pad(mod(inp.h%2?inp.h:inp.h-1,24))}:00 to ${pad(mod((inp.h%2?inp.h:inp.h-1)+2,24))}:00)`,
+    day:r.day,hour:r.hour,solarTerm:r.term,chart:r.dun,dutyStar:r.q.dutyStar,dutyDoor:r.q.dutyDoor,
+    palaces:r.palaces.map(x=>({direction:DIRN[x.dir],door:x.door,star:x.star,spirit:x.spirit,heavenStem:STEMS[x.heaven].py+(x.heaven2!=null?'+'+STEMS[x.heaven2].py:''),earthStem:STEMS[x.earth].py+(x.extra!=null?'+'+STEMS[x.extra].py:''),empty:x.empty,holdsDayStem:x.day,holdsPersonsBirthDayMaster:x.birth,score:x.score})),
+    strongestDirection:DIRN[r.best.dir]};
+}
+let qMode='now', lastInp=null;
+function qInput(){
+  if(qMode==='birth') return lastInp;
+  if(qMode==='at'&&$('qAt').value){const [dt,tm]=$('qAt').value.split('T'),[y,m,d]=dt.split('-').map(Number),[h,mi]=tm.split(':').map(Number);return deviceInp(y,m,d,h,mi);}
+  const n=new Date();return deviceInp(n.getFullYear(),n.getMonth()+1,n.getDate(),n.getHours(),n.getMinutes());
+}
+function renderQm(){
+  const inp=qInput(); if(!inp) return;
+  const r=qmData(inp), q=r.q, S=STEMS;
+  $('qmInfo').innerHTML=[`${inp.d}/${inp.m}/${inp.y} ${pad(inp.h)}:${pad(inp.min)}`,`Day ${r.day}, hour ${r.hour}`,`Solar term: ${r.term} ${TERMS_ZH[q.term]}`,`${q.yang?'Yang':'Yin'} Dun ${q.yang?'陽':'陰'}遁, chart (Ju 局) ${q.ju}, ${['upper','middle','lower'][q.yuan]} period`,`Duty star ${q.dutyStar}, duty door ${q.dutyDoor}`].map(t=>`<span>${t}</span>`).join('');
+  const byP=Object.fromEntries(r.palaces.map(x=>[x.p,x]));
+  const cell=p=>{
+    if(p===5) return `<div class="pal ctr"><div class="mute" style="font-size:13px">Centre</div><div class="ctrn">${q.ju}</div><div class="mute" style="font-size:13px">${q.yang?'Yang':'Yin'} Dun ${q.ju}</div></div>`;
+    const x=byP[p], qp=q.pal[p];
+    return `<div class="pal${p===r.best.p?' best':''}"><div class="hd"><span>${PDIR[p]}</span><span>${p}</span></div>
+    <div class="gd">${x.spirit} <span class="zh mute">${QG[x.spirit][0]}</span></div>
+    <div class="st">${x.star} star <span class="zh mute">${QS[qp.star][0]}</span></div>
+    <div class="dr ${QD[x.door][1]}">${x.door} door <span class="zh">${QD[x.door][0]}</span></div>
+    <div class="stems zh"><b>${S[x.heaven].zh}${x.heaven2!=null?S[x.heaven2].zh:''}</b><span class="mute">over ${S[x.earth].zh}${x.extra!=null?S[x.extra].zh:''}</span></div>
+    <div class="flags">${x.day?'<span class="flag">Day</span>':''}${x.birth?'<span class="flag b">Birth</span>':''}${x.empty?'<span class="flag e">Empty</span>':''}</div></div>`;};
+  $('qmGrid').innerHTML=[4,9,2,3,5,7,8,1,6].map(cell).join('');
+  const b=r.best, y=r.palaces.find(x=>x.birth);
+  $('qmRead').innerHTML=`<div class="card"><h3>Strongest direction: ${DIRN[b.dir]}</h3><p><b>${b.door} door</b>: ${QD[b.door][2]}. <b>${b.star} star</b>: ${QS[q.pal[b.p].star][2]}. <b>${b.spirit}</b>: ${QG[b.spirit][2]}.</p><p class="mute">Face or head this way for an important task during this two-hour window.</p></div>`
+   +(y?`<div class="card"><h3>Where ${cur&&cur.name!=='Me'?esc(cur.name)+' stands':'you stand'}: ${DIRN[y.dir]}</h3><p>The birth Day Master sits with the <b>${y.door} door</b> (${QD[y.door][2]}), <b>${y.star} star</b> (${QS[q.pal[y.p].star][2]}) and <b>${y.spirit}</b> (${QG[y.spirit][2]}).</p><p class="mute">This is the chart's picture of your own position at this moment.</p></div>`:'')
+   +`<div class="card"><h3>How to use it</h3><ul><li>Pick the direction whose door matches what you want: Open for new starts, Life for money, Rest for people.</li><li>Avoid heading toward Death, Fear and Harm doors, Tiger and Tortoise, and Empty squares.</li><li>The chart turns every two hours, so check again before acting, or ask below for the best window this week.</li></ul></div>`;
+}
+['qNow','qBirth'].forEach(id=>$(id).addEventListener('click',()=>{qMode=id==='qNow'?'now':'birth';$('qAt').value='';setQBtn();renderQm();}));
+$('qAt').addEventListener('change',()=>{qMode=$('qAt').value?'at':'now';setQBtn();renderQm();});
+function setQBtn(){$('qNow').setAttribute('aria-pressed',qMode==='now');$('qBirth').setAttribute('aria-pressed',qMode==='birth');}
+setInterval(()=>{if(qMode==='now')renderQm();},60000);
+
+const FAM_TIPS={
+ Self:{car:'independent work, partnerships with equals, sport or anything where you back yourself',mon:'money comes through your own effort, so watch shared money and lending to friends'},
+ Output:{car:'roles that use your skills and ideas: design, teaching, consulting, making things, content',mon:'turn talent into income through side projects, products and skills you can sell'},
+ Wealth:{car:'sales, business, trading, property and anything with a clear money outcome',mon:'you have a natural nose for money; put it to work with investments and deals'},
+ Power:{car:'management, project leadership and high-responsibility roles where pressure is part of the job',mon:'income grows with rank and responsibility; step up into bigger roles'},
+ Resource:{car:'education, research, advisory, government or roles with strong institutional backing',mon:'qualifications, mentors and steady employers are your money engine'}};
+const MISS_TIPS={
+ Self:'You have few "allies" in the chart: build a circle of peers and don\'t carry everything alone.',
+ Output:'Little Output means talent can stay bottled up: make a habit of creating, writing or presenting your work.',
+ Wealth:'Little Wealth means money needs systems: automate savings and set clear targets rather than relying on feel.',
+ Power:'Little Power means structure won\'t be imposed on you: set your own deadlines and commitments.',
+ Resource:'No Resource means support and recognition don\'t come automatically: seek out mentors, rest properly, and keep learning; years and decades that bring it are when doors open.'};
+let chartCtx=null;
+function curLuck(ch,y){return ch.luck.find((l,i)=>y>=l.startYear&&y<(ch.luck[i+1]?ch.luck[i+1].startYear:l.startYear+10));}
+function practical(ch,E,tgc,fams){
+  const dm=ch.day.s, top=[...fams].sort((a,b)=>b.tot-a.tot), lead=top[0].fam, second=top[1].fam;
+  const miss=fams.filter(f=>f.tot<0.5).map(f=>f.fam);
+  const ny=new Date().getFullYear();
+  const cl=curLuck(ch,ny);
+  const has=g=>(tgc[g]||0)>=0.5;
+  let combo='';
+  if(has('Eating God')&&has('Seven Killings')) combo='You have Eating God alongside Seven Killings, a classic pairing where talent tames pressure: you do best handling tough, high-stakes work with skill rather than force.';
+  else if(has('Hurting Officer')&&has('Direct Officer')) combo='Hurting Officer next to Direct Officer means a tension between speaking your mind and respecting the rules: you thrive where independent thinking is rewarded, not in rigid hierarchies.';
+  else if(has('Rob Wealth')&&(has('Direct Wealth')||has('Indirect Wealth'))) combo='Rob Wealth beside your Wealth stars means money attracts competition: keep clear agreements in partnerships and be wary of lending.';
+  else if(has('Direct Resource')&&has('Seven Killings')) combo='Seven Killings with Resource turns pressure into authority: training and credentials convert stress into status.';
+  const yr=pillar(mod(ny-4,10),mod(ny-4,12)), yg=tenGod(dm,yr.s), ny1=pillar(mod(ny-3,10),mod(ny-3,12)), yg1=tenGod(dm,ny1.s);
+  const favs=E.fav.join(' and ');
+  const cards=[
+   ['Work and career',`The chart is led by ${lead}, then ${second}. That points to ${FAM_TIPS[lead].car}. ${combo}`],
+   ['Money',(()=>{const w=fams.find(f=>f.fam==='Wealth').tot, wt=fams.reduce((x,f)=>x+f.tot,0);
+     const t=FAM_TIPS[lead].mon; let out=t[0].toUpperCase()+t.slice(1)+'.';
+     out+= w/wt<0.08?' '+MISS_TIPS.Wealth : w/wt>0.3?' Wealth is prominent in the chart, so money comes naturally; the work is keeping it.':' Wealth sits at a moderate level in the chart: steady habits compound well.';
+     if(has('Rob Wealth')) out+=' Rob Wealth is present, so keep clear written agreements in any shared venture and be careful lending money.';
+     return out;})()],
+   ['Energy and balance',`${E.strong?'The Day Master is strong, so take on challenges and give your energy an outlet; boredom is your enemy.':'The Day Master needs support, so pick supportive environments, collaborate, and protect your downtime.'} Lean on ${favs}: their colours, directions and activities are listed in the Elements section.`],
+   ['Gaps to work on',miss.length?miss.map(m=>MISS_TIPS[m]).join(' '):'Every family is represented in the chart, which gives you range; focus on your strongest two.'],
+   ['This decade',cl?`${cl.startYear} to ${cl.startYear+9} is a ${tenGod(dm,cl.s).tr} decade (${tenGod(dm,cl.s).desc}). ${[cl.stem.el,cl.branch.el].some(e=>E.fav.includes(e))?'It brings elements that help you, so use it to build.':'It brings elements you already have plenty of: consolidate, don\'t overreach.'}`:'The luck periods start later in childhood.'],
+   ['This year and next',`${ny} is a ${yg.tr} year for you (${yg.desc}); ${ny+1} turns to ${yg1.tr} (${yg1.desc}).`]];
+  $('meanCards').innerHTML=cards.map(c=>`<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p></div>`).join('');
+  chartCtx={person:cur.name,gender:cur.inp.male?'male':'female',birthTimeKnown:cur.inp.timeKnown,
+    pillars:['year','month','day','hour'].map(k=>ch[k]?`${k}: ${ch[k].stem.py} ${ch[k].branch.py} (${ch[k].stem.yy} ${ch[k].stem.el} over ${ch[k].branch.animal}/${ch[k].branch.el})${k==='day'?'':', '+tenGod(dm,ch[k].s).tr}`:`${k}: unknown`),
+    dayMaster:`${STEMS[dm].py} (${STEMS[dm].yy} ${STEMS[dm].el}, ${DM[dm][1]}), ${E.strong?'strong':'weak / needs support'}`,
+    elementShare:Object.fromEntries(ELS.map(e=>[e,Math.round(E.sc[e]/Object.values(E.sc).reduce((a,b)=>a+b,0)*100)+'%'])),
+    favourable:E.fav,unfavourable:E.unfav,tenGodWeights:Object.fromEntries(Object.entries(tgc).map(([k,v])=>[k,+v.toFixed(1)])),
+    familyShare:Object.fromEntries(fams.map(f=>[f.fam,f.tot.toFixed(1)])),
+    linksInsideChart:chartRels(ch),
+    luckPillars:ch.luck.map(l=>`${l.startYear}-${l.startYear+9}: ${l.stem.py} ${l.branch.py} (${l.stem.el}/${l.branch.el} ${l.branch.animal}), ${tenGod(dm,l.s).tr}`),
+    currentLuck:cl?`${cl.startYear}-${cl.startYear+9}`:'n/a',
+    thisYear:{[ny]:`${yr.stem.py} ${yr.branch.py} (${yr.stem.el} ${yr.branch.animal}), ${yg.tr}`,links:relsWith(ch,yr,'This year')},
+    kua:null};
+}
+// ===== Ask: chat with tools =====
+const CHIPS=['What career suits me best?','What should I focus on this year?','Best time and direction this week for a job interview?','Which way should I face right now for an important call?','How compatible am I with someone born 1992-07-02?','What does 2028 look like for me?','Explain my Ten Gods simply'];
+$('chips').innerHTML=CHIPS.map(c=>`<button type="button">${c}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.textContent;$('q').focus();}});
+function md(t){const lines=esc(t).split('\n');let h='',inL=false;
+  for(let l of lines){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const m=l.match(/^\s*[-*•]\s+(.*)/);
+    if(m){if(!inL){h+='<ul>';inL=true;}h+=`<li>${m[1]}</li>`;}else{if(inL){h+='</ul>';inL=false;}if(l.trim())h+=`<p>${l.replace(/^#+\s*/,'')}</p>`;}}
+  return h+(inL?'</ul>':'');}
+const parseDT=(s,defH)=>{const m=String(s||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);if(!m)throw new Error('Use the format YYYY-MM-DD or YYYY-MM-DDTHH:MM');return {y:+m[1],m:+m[2],d:+m[3],h:m[4]!=null?+m[4]:defH,mi:m[5]!=null?+m[5]:0};};
+const PURPOSE={open:['Open'],money:['Life'],people:['Rest','Open'],study:['Scenery'],any:['Open','Life','Rest']};
+const TOOLS=[
+ {name:'qimen_chart',description:'Calculate the Qimen Dunjia hour chart for a local date and time (device time zone). Returns each direction with its door, star, spirit, stems, whether it is empty (void), which square holds the day stem and which holds the selected person\'s birth Day Master, and a simple score (higher is better).',
+  inputSchema:{type:'object',properties:{datetime:{type:'string',description:'Local date and time, YYYY-MM-DDTHH:MM'}},required:['datetime']},
+  execute:({datetime})=>{const t=parseDT(datetime,12);return qmText(deviceInp(t.y,t.m,t.d,t.h,t.mi));}},
+ {name:'qimen_best_times',description:'Scan every two-hour Qimen window over up to 14 days and return the best windows and directions for a purpose. purpose is one of open (new starts, interviews, launches, meetings), money (deals, buying, investing), people (relationships, favours, reconciling), study (exams, documents, publicity), any. Optional earliest_hour and latest_hour (0-23) limit to waking or working hours.',
+  inputSchema:{type:'object',properties:{start_date:{type:'string',description:'YYYY-MM-DD'},days:{type:'integer',minimum:1,maximum:14},purpose:{type:'string',enum:['open','money','people','study','any']},earliest_hour:{type:'integer'},latest_hour:{type:'integer'}},required:['start_date','days','purpose']},
+  execute:({start_date,days,purpose,earliest_hour,latest_hour})=>{
+    const t=parseDT(start_date,0), want=PURPOSE[purpose]||PURPOSE.any, lo=earliest_hour??7, hi=latest_hour??21, out=[];
+    const nowMs=Date.now();
+    for(let dd=0;dd<Math.min(days||3,14);dd++){
+      const base=new Date(t.y,t.m-1,t.d+dd);
+      for(let h=1;h<24;h+=2){ // windows start on odd hours: 1-3, 3-5, ... 23-1
+        if(h<lo||h+2>hi+1) continue;
+        const mid=new Date(base.getFullYear(),base.getMonth(),base.getDate(),h,30);
+        if(mid.getTime()+30*60000<nowMs) continue;
+        const r=qmData(deviceInp(mid.getFullYear(),mid.getMonth()+1,mid.getDate(),h,30));
+        r.palaces.filter(x=>want.includes(x.door)&&!x.empty).forEach(x=>out.push({window:`${mid.getFullYear()}-${pad(mid.getMonth()+1)}-${pad(mid.getDate())} ${pad(h)}:00 to ${pad((h+2)%24)}:00`,weekday:mid.toLocaleDateString('en',{weekday:'long'}),direction:DIRN[x.dir],door:x.door,star:x.star,spirit:x.spirit,score:x.score,holdsPersonsBirthDayMaster:x.birth}));
+      }
+    }
+    out.sort((a,b)=>b.score-a.score||(b.holdsPersonsBirthDayMaster-a.holdsPersonsBirthDayMaster));
+    return {checked:'two-hour windows between '+lo+':00 and '+hi+':00',best:out.slice(0,10)};}},
+ {name:'year_forecast',description:'Look at any calendar year (solar year from about 4 February) for the selected person: the year pillar, its Ten God, whether it brings favourable elements, the active luck pillar, and clashes or combinations with the birth chart.',
+  inputSchema:{type:'object',properties:{year:{type:'integer'}},required:['year']},
+  execute:({year})=>{const ch=cur.ch,dm=ch.day.s,p=pillar(mod(year-4,10),mod(year-4,12)),l=curLuck(ch,year);
+    return {year,pillar:`${p.stem.py} ${p.branch.py} (${p.stem.yy} ${p.stem.el} ${p.branch.animal})`,stemTenGod:tenGod(dm,p.s).tr,branchMainTenGod:tenGod(dm,p.branch.hidden[0]).tr,
+      favourableElementsItBrings:[p.stem.el,p.branch.el].filter(e=>cur.E.fav.includes(e)),links:relsWith(ch,p,'The year'),
+      luckPillar:l?`${l.startYear}-${l.startYear+9}: ${l.stem.py} ${l.branch.py}, ${tenGod(dm,l.s).tr}`:'before luck periods start',luckLinks:l?relsWith(ch,l,'The luck pillar'):[]};}},
+ {name:'compare_person',description:'Work out another person\'s BaZi from their birth date (and time if known) and compare it with the selected person\'s chart: their pillars, Day Master, favourable elements, and the stem and branch links (combinations, clashes) between the two charts.',
+  inputSchema:{type:'object',properties:{birth:{type:'string',description:'YYYY-MM-DD or YYYY-MM-DDTHH:MM, local time'},gender:{type:'string',enum:['male','female']},utc_offset:{type:'number',description:'Hours from UTC at birth, if known'}},required:['birth']},
+  execute:({birth,gender,utc_offset})=>{const t=parseDT(birth,12),known=/T|\s\d/.test(birth);
+    const inp={y:t.y,m:t.m,d:t.d,h:t.h,min:t.mi,offset:utc_offset??cur.inp.offset,male:gender!=='female',timeKnown:known};
+    const o=calcBazi(inp),E2=elements(o),me=cur.ch,dm=me.day.s;
+    const links=[];[['Year',o.year],['Month',o.month],['Day',o.day],['Hour',o.hour]].filter(x=>x[1]).forEach(([n,p])=>links.push(...relsWith(me,p,'Their '+n)));
+    return {theirPillars:['year','month','day','hour'].map(k=>o[k]?`${k}: ${o[k].stem.py} ${o[k].branch.py} (${o[k].stem.el} ${o[k].branch.animal})`:`${k}: unknown`),
+      theirDayMaster:`${o.day.stem.py} (${o.day.stem.yy} ${o.day.stem.el}), ${E2.strong?'strong':'needs support'}`,theirFavourable:E2.fav,
+      theirDayMasterIsToYou:tenGod(dm,o.day.s).tr,youAreToThem:tenGod(o.day.s,dm).tr,
+      yourFavourable:cur.E.fav,theirStrongestElements:ELS.slice().sort((a,b)=>E2.sc[b]-E2.sc[a]).slice(0,2),links};}}];
+let convo=[], apiMsgs=[], busy=null, sampleP=null;
+// Where the chat runs: inside claude.ai the page borrows the viewer's Claude ("sample");
+// in the phone app and the public website it calls our own server (server/), set in config.js.
+const API_URL=window.DEMYSTIFY_API_URL||'';
+function getSample(){if(!sampleP)sampleP=(window.claude&&window.claude.use)?window.claude.use('sample').catch(()=>null):Promise.resolve(null);return sampleP;}
+// Keep in step with SYSTEM in server/src/index.ts
+const RULES=`You are a warm, practical consultant in Chinese metaphysics (BaZi Four Pillars and Qimen Dunjia), writing for a beginner who reads no Chinese.
+Rules:
+- Plain English, short paragraphs. Define any Chinese or pinyin term the first time you use it.
+- Ground every point in the data: name the pillar, element, Ten God, luck pillar, year, or Qimen door, star, spirit and direction it comes from. Never invent chart data; use the tools to calculate anything not given.
+- For timing or direction questions use qimen_best_times or qimen_chart. For future years use year_forecast. For another person use compare_person (ask for their birth date if missing).
+- For general "what does X mean" questions, explain simply and relate it to this chart.
+- End with 2 to 5 concrete suggestions as a bullet list starting with "- ". Aim for 150 to 300 words. No headings.
+- Be balanced and honest; these systems show tendencies, not certainties. For money, legal or health decisions, add one short line suggesting a qualified professional.`;
+function context(){
+  const n=new Date();
+  return `Today is ${n.toLocaleDateString('en',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}, local time ${pad(n.getHours())}:${pad(n.getMinutes())}.
+
+SELECTED PERSON'S BAZI (JSON):
+${JSON.stringify(chartCtx)}
+
+QIMEN CHART FOR RIGHT NOW (JSON):
+${JSON.stringify(qmText(qInputNow()))}`;
+}
+function qInputNow(){const n=new Date();return deviceInp(n.getFullYear(),n.getMonth()+1,n.getDate(),n.getHours(),n.getMinutes());}
+function addMsg(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;$('log').appendChild(d);return d;}
+const TOOL_LABEL={qimen_chart:'Calculating a Qimen chart',qimen_best_times:'Scanning Qimen windows',year_forecast:'Looking at a future year',compare_person:'Working out the other chart'};
+function runTool(name,input,a){
+  a.innerHTML=`<p class="tool">${TOOL_LABEL[name]||'Calculating'}…</p>`;
+  const t=TOOLS.find(t=>t.name===name); if(!t) return {error:'Unknown tool '+name};
+  try{return t.execute(input||{});}catch(e){return {error:String(e.message||e)};}
+}
+// Phone app / website: tool loop against our server, which holds the API key
+async function askRemote(q,a,signal){
+  const start=apiMsgs.length;
+  apiMsgs.push({role:'user',content:apiMsgs.length?q:context()+'\n\nQUESTION: '+q});
+  try{
+    for(let turn=0;turn<8;turn++){
+      const res=await fetch(API_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:apiMsgs}),signal});
+      if(res.status===429) throw {code:'rate_limited'};
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const r=await res.json();
+      apiMsgs.push({role:'assistant',content:r.content});
+      const uses=r.content.filter(b=>b.type==='tool_use');
+      if(r.stop_reason!=='tool_use'||!uses.length){
+        if(r.stop_reason==='refusal') return 'Sorry, I can\'t help with that one. Try asking it another way.';
+        return r.content.filter(b=>b.type==='text').map(b=>b.text).join('\n\n');
+      }
+      apiMsgs.push({role:'user',content:uses.map(u=>{const out=runTool(u.name,u.input,a);return {type:'tool_result',tool_use_id:u.id,content:JSON.stringify(out),...(out&&out.error?{is_error:true}:{})};})});
+    }
+    throw new Error('Too many steps');
+  }catch(e){apiMsgs.length=start;throw e;}
+}
+async function ask(){
+  const q=$('q').value.trim(); if(!q||!chartCtx||$('askGo').disabled) return;
+  const s=API_URL?null:await getSample();
+  if(!s&&!API_URL){addMsg('a','<p>Asking Claude isn\'t available in this view. Open the page on claude.ai or in the Demystify app to use it.</p>');return;}
+  if(busy) busy.abort(); busy=new AbortController();
+  addMsg('u',esc(q).replace(/\n/g,'<br>')); $('q').value='';
+  const a=addMsg('a','<p class="mute">Reading the chart…</p>'); $('askGo').disabled=true;
+  try{
+    let text;
+    if(s){
+      convo.push({role:'user',content:q});
+      const tools=TOOLS.map(t=>({...t,execute:async inp=>runTool(t.name,inp,a)}));
+      const msgs=convo.map((m,i)=>i===0?{role:'user',content:RULES+'\n\n'+context()+'\n\nThe conversation follows.\n\nQUESTION: '+m.content}:m);
+      try{const r=await s(msgs,{signal:busy.signal,cache:false,tools,onText:({text})=>{a.innerHTML=md(text);}});text=r.text;}
+      catch(e){convo.pop();throw e;}
+      convo.push({role:'assistant',content:text});
+    } else text=await askRemote(q,a,busy.signal);
+    a.innerHTML=md(text);
+  }catch(e){
+    if(e&&e.code==='not_granted'){a.innerHTML='<p>Claude access wasn\'t allowed for this page, so questions can\'t be answered here.</p>';}
+    else if(e&&e.code==='rate_limited'){a.innerHTML='<p>Too many questions in a short time. Wait a minute and try again.</p>';}
+    else if(e&&e.name==='AbortError'){a.remove();}
+    else{a.innerHTML='<p>Something went wrong getting an answer. Check your connection and try again.</p>';}
+  }finally{$('askGo').disabled=false;}
+}
+$('askGo').addEventListener('click',ask);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
+$('askNew').addEventListener('click',()=>{if(busy)busy.abort();convo=[];apiMsgs=[];$('log').innerHTML='';$('q').focus();});
+
+// ===== form and saved people =====
+const tz=$('tz');
+for(let o=-12;o<=14;o+=0.5){const op=document.createElement('option');op.value=o;op.textContent=fmtOff(o);if(o===10)op.selected=true;tz.appendChild(op);}
+$('cities').innerHTML=CITIES.map(c=>`<option value="${c[0]}">`).join('')+[...tz.options].map(o=>`<option value="${o.textContent}">`).join('');
+function read(){const [y,m,d]=$('date').value.split('-').map(Number),tk=!$('notime').checked,[h,mi]=($('time').value||'12:00').split(':').map(Number);
+  return {y,m,d,h:tk?h:12,min:tk?mi:0,offset:+tz.value,male:$('sex').value==='m',timeKnown:tk};}
+const formVals=()=>({name:$('pname').value.trim()||'Me',date:$('date').value,time:$('time').value,tz:tz.value,sex:$('sex').value,nt:$('notime').checked,city:$('city').value});
+function fill(s){$('pname').value=s.name||'';$('date').value=s.date;$('time').value=s.time;tz.value=s.tz;$('sex').value=s.sex;$('notime').checked=!!s.nt;$('city').value=s.city||'';$('time').disabled=!!s.nt;}
+let people=[], active=null;
+try{people=JSON.parse(localStorage.getItem('bz-people')||'[]');active=localStorage.getItem('bz-active');}catch(e){}
+function store(){try{localStorage.setItem('bz-people',JSON.stringify(people));localStorage.setItem('bz-active',active||'');}catch(e){}}
+function drawPeople(){
+  $('people').innerHTML=people.length?people.map((p,i)=>`<button type="button" data-i="${i}" class="${p.name===active?'on':''}">${esc(p.name)}</button>`).join('')+(active?`<button type="button" class="x" id="rm">Remove ${esc(active)}</button>`:''):'';
+}
+$('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='rm'){people=people.filter(p=>p.name!==active);active=people[0]?people[0].name:null;store();drawPeople();if(active){fill(people[0]);syncTz();show();}return;}
+  const p=people[+b.dataset.i];active=p.name;fill(p);syncTz();store();drawPeople();show();});
+function show(){if(!$('date').value)return;const v=formVals();if((convo.length||apiMsgs.length)&&cur&&cur.name!==v.name){convo=[];apiMsgs=[];$('log').innerHTML='';}render(read(),v.name);}
+['city','date','time'].forEach(i=>$(i).addEventListener('input',syncTz));
+$('notime').addEventListener('change',()=>{$('time').disabled=$('notime').checked});
+$('f').addEventListener('submit',e=>{e.preventDefault();if(!$('date').value)return;
+  const v=formVals(),i=people.findIndex(p=>p.name===v.name);if(i>=0)people[i]=v;else people.push(v);active=v.name;store();drawPeople();
+  show();$('pillars').scrollIntoView();});
+const start=people.find(p=>p.name===active)||people[0];
+if(start){active=start.name;fill(start);}else{$('pname').value='Me';$('city').value='Melbourne, Australia';}
+drawPeople();syncTz();show();
+// highlight nav section in view
+const navA=[...$('nav').querySelectorAll('a')], secs=navA.map(a=>$(a.getAttribute('href').slice(1)));
+const navObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-40% 0px -55% 0px'});
+secs.forEach(s=>s&&navObs.observe(s));
+}</script></body></html>
