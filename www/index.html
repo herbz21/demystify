@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1714">
 <title>de.mystify: BaZi and Qimen</title>
-<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Opens with a short welcome inviting you to enter your birth details. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +35,25 @@ p{max-width:68ch;margin:.4em 0}
 <nav id="nav" class="scroll" aria-label="Sections">
 <a href="#hero" class="brand">de.mystify</a><a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
 </nav>
+<style>
+#wel{border:0;border-radius:28px;padding:0;width:min(440px,92vw);background:var(--red);color:#fff;text-align:center;overflow:hidden}
+#wel::backdrop{background:#1b1714e6}
+#wel[open]{animation:welin .6s ease-out}
+@keyframes welin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#wel .in{padding:36px 28px 28px;display:grid;gap:16px;justify-items:center}
+#wel .seal{font-size:64px;line-height:1;width:112px;height:112px;display:grid;place-items:center;border:3px solid #fff;border-radius:50%}
+#wel .brand{font-weight:800;font-size:clamp(34px,9vw,44px);line-height:1;margin:0}
+#wel p{margin:0;font-size:19px;line-height:1.45;color:#fff;max-width:30ch}
+#wel button{background:#1b1714;color:#fff;font-size:17px;padding:12px 22px;min-height:48px;border-radius:12px}
+#wel .skip{background:none;color:#ffe9e4;text-decoration:underline;font-size:15px;min-height:40px;padding:6px}
+</style>
+<dialog id="wel" aria-labelledby="welT"><div class="in">
+<div class="seal zh" aria-hidden="true">八</div>
+<h2 class="brand" id="welT">de.mystify</h2>
+<p>Quench your inner curiosity about life. Your birth moment holds a map of you. Let's demystify and find your truths.</p>
+<button type="button" id="welGo">Enter your birth details</button>
+<button type="button" class="skip" id="welSkip">Just look around</button>
+</div></dialog>
 <style>
 #hero{background:var(--red);color:#fff}
 #hero h1{font-size:clamp(34px,6vw,52px);font-weight:800}
@@ -938,6 +957,11 @@ $('f').addEventListener('submit',e=>{e.preventDefault();if(!$('date').value)retu
 const start=people.find(p=>p.name===active)||people[0];
 if(start){active=start.name;fill(start);}else{$('pname').value='Me';$('city').value='Melbourne, Australia';}
 drawPeople();syncTz();show();
+// Welcome blurb on opening, until someone has saved a chart
+function welcome(){$('wel').close();$('hero').scrollIntoView();setTimeout(()=>{$('pname').focus();$('pname').select();},50);}
+$('welGo').addEventListener('click',welcome);
+$('welSkip').addEventListener('click',()=>$('wel').close());
+if(!people.length&&$('wel').showModal) $('wel').showModal();
 // highlight nav section in view
 const navA=[...$('nav').querySelectorAll('a:not(.brand)')], secs=navA.map(a=>$(a.getAttribute('href').slice(1)));
 const navObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-40% 0px -55% 0px'});
