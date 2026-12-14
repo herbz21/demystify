@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1714">
 <title>de.mystify: BaZi and Qimen</title>
-<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Opens with a short welcome inviting you to enter your birth details. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake, with its strengths, lucky numbers and colours, and famous people with similar charts. Opens with a short welcome inviting you to enter your birth details. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -335,9 +335,42 @@ dt{font-weight:600}dd{margin:2px 0 0;color:var(--mute)}
 .mailf button{background:var(--red)}
 .mailf .mstat{font-size:14px;margin:0;color:var(--mute);min-height:1em}
 #zc .mailf{margin:14px auto 0}
+#zc{width:min(480px,94vw)}
+#zc .top{position:relative}#zc .top>:not(.cfw){position:relative;z-index:1}
+#zc .cfw{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none;border-radius:28px 28px 0 0}
+#zc .cf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:zcfall 2s ease-in forwards;pointer-events:none}
+@keyframes zcfall{to{top:110%;margin-left:30px;rotate:540deg}}
+#zc .tagl{font-size:22px;font-weight:800;line-height:1.2;color:var(--red);margin-bottom:6px}
+#zc .bot{text-align:center}
+#zc .bot h3{font-size:17px;margin:22px 0 8px}
+#zc .pw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+#zc .pw span{background:#ffe3d6;color:#7a1610;font-weight:700;border-radius:999px;padding:5px 12px;font-size:15px}
+#zc .elg{font-weight:600}
+#zc .luck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#zc .luck div{background:var(--panel);border-radius:14px;padding:10px 6px;display:grid;gap:4px;align-content:start}
+#zc .luck b{font-size:20px;line-height:1.2;min-height:28px;display:flex;justify-content:center;align-items:center}
+#zc .luck .fl{font-size:16px}
+#zc .luck span{font-size:13px;color:var(--mute)}
+#zc .sw{gap:4px}#zc .sw i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+#zc .bud{display:flex;justify-content:center;gap:10px}
+#zc .bud span{display:grid;gap:4px;font-weight:600;font-size:14px;width:84px}
+#zc .bud svg{width:84px;height:84px;border-radius:14px}
+#zc .fam{list-style:none;padding:0;margin:0;display:grid;gap:8px;text-align:left}
+#zc .fam li{background:var(--panel);border-radius:14px;padding:10px 12px}
+#zc .fh{display:grid}#zc .fh .mute{font-size:14px}
+#zc .fp{font-size:15px;letter-spacing:2px;margin:2px 0 4px}
+#zc .fw{display:flex;flex-wrap:wrap;gap:4px}
+#zc .fw span{font-size:13px;background:var(--bg);border-radius:6px;padding:2px 8px}
+#zc .small{font-size:13px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){#zc .cf{display:none}}
 </style>
 <dialog id="zc" aria-labelledby="zcH"><div class="top"><p>Let’s demystify your fortune</p><h2 id="zcH"></h2><div class="pic" id="zcPic"></div></div>
-<div class="bot"><p id="zcSub" class="mute"></p><p id="zcTxt"></p><button type="button" id="zcGo">See my chart</button><form class="mailf" data-i="2" novalidate><label for="mail2">Get a copy of this chart by email</label><div class="mrow"><input id="mail2" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form></div></dialog>
+<div class="bot"><p id="zcTag" class="tagl"></p><p id="zcSub" class="mute"></p>
+<h3>Your superpowers</h3><div class="pw" id="zcPw"></div><p id="zcTxt"></p><p id="zcEl" class="elg"></p>
+<h3>Lucky for you</h3><div class="luck" id="zcLuck"></div>
+<h3>Your best buddies</h3><div class="bud" id="zcBud"></div>
+<h3>Famous people with charts like yours</h3><ul class="fam" id="zcFam"></ul><p class="mute small">Matched on Day Master, chart structure, month and year pillars from public birth dates (birth times not used).</p>
+<button type="button" id="zcGo">See my chart</button><form class="mailf" data-i="2" novalidate><label for="mail2">Get a copy of this chart by email</label><div class="mrow"><input id="mail2" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit">Email my chart</button></div><p class="mstat" aria-live="polite"></p></form></div></dialog>
 <script src="zodiac-art.js"></script>
 <script>{
 // ===== BaZi engine =====
@@ -949,16 +982,192 @@ function show(){if(!$('date').value)return;const v=formVals();if((convo.length||
 ['city','date','time'].forEach(i=>$(i).addEventListener('input',syncTz));
 $('notime').addEventListener('change',()=>{$('time').disabled=$('notime').checked});
 // ===== Zodiac character pop-up =====
-const ZTRAIT=['Quick, resourceful and sociable, you spot an opportunity before anyone else.','Steady, patient and dependable, you get there through hard work, not shortcuts.','Brave, independent and restless, you lead from the front and hate being fenced in.','Gentle, tactful and stylish, you prefer peace and good company over any fight.','Confident, ambitious and magnetic, you bring big ideas and big energy.','Wise, private and perceptive, you think before you move and read people well.','Energetic, warm and free-spirited, you love travel and fresh starts.','Kind, artistic and easygoing, you thrive with support and a calm, beautiful space.','Clever, playful and inventive, you solve problems fast.','Sharp, honest and hardworking, you notice every detail.','Loyal, fair and protective, you stand up for your people and for what is right.','Generous, sincere and fun-loving, you enjoy life\u2019s comforts and share them freely.'];
-const ZEL=['Wood adds growth and generosity.','Fire adds passion and spark.','Earth adds steadiness, so people lean on you.','Metal adds strength and resolve.','Water adds flow and intuition.'];
+const ZJOY=[
+ {tag:'Born lucky and quick on your feet',pw:['Resourceful','Charming','Sharp-witted','Great with money'],gift:'You see opportunities before anyone else, friends love your wit, and money has a happy habit of finding its way to you.',num:'2, 3',col:['Blue','Gold','Green'],fl:'Lily, African violet'},
+ {tag:'Strong, steady and built to win',pw:['Dependable','Patient','Hardworking','Honest'],gift:'Whatever you build lasts. People trust you completely, and your patience turns into real, lasting success.',num:'1, 4',col:['White','Yellow','Green'],fl:'Tulip, peach blossom'},
+ {tag:'Bold, brave and born to lead',pw:['Courageous','Confident','Generous','Adventurous'],gift:'You light up a room and make everyone around you braver. Big challenges bring out your very best.',num:'1, 3, 4',col:['Blue','Grey','Orange'],fl:'Cineraria, yellow lily'},
+ {tag:'Graceful, kind and quietly lucky',pw:['Gentle','Elegant','Diplomatic','Creative'],gift:'Seen as one of the luckiest signs, you make every place feel like home and turn strangers into friends.',num:'3, 4, 6',col:['Red','Pink','Purple'],fl:'Jasmine, plantain lily'},
+ {tag:'The most auspicious sign of all',pw:['Charismatic','Ambitious','Energetic','Visionary'],gift:'Dragons stand for luck, power and success. You dream big and have the fire to make those dreams real.',num:'1, 6, 7',col:['Gold','Silver','White'],fl:'Bleeding heart, snapdragon'},
+ {tag:'Wise, magnetic and full of mystery',pw:['Intuitive','Elegant','Wise','Determined'],gift:'Your instincts are rarely wrong. Good fortune comes to you quietly, and you make smart moves at the perfect moment.',num:'2, 8, 9',col:['Black','Red','Yellow'],fl:'Orchid, cactus'},
+ {tag:'Free-spirited and full of sunshine',pw:['Energetic','Warm','Adventurous','Independent'],gift:'Your enthusiasm is contagious. Travel, fresh starts and good friends follow you wherever you go.',num:'2, 3, 7',col:['Yellow','Green'],fl:'Calla lily, jasmine'},
+ {tag:'A gentle soul with an artist’s heart',pw:['Kind','Creative','Calm','Thoughtful'],gift:'You bring beauty and peace wherever you go, and people naturally want to look after you.',num:'2, 7',col:['Green','Red','Purple'],fl:'Carnation, primrose'},
+ {tag:'Clever, playful and full of bright ideas',pw:['Inventive','Witty','Curious','Versatile'],gift:'No problem stays a problem for long. Your humour and quick mind make life more fun for everyone around you.',num:'4, 9',col:['White','Blue','Gold'],fl:'Chrysanthemum, crape myrtle'},
+ {tag:'Confident, honest and ready to shine',pw:['Observant','Hardworking','Courageous','Stylish'],gift:'You notice what others miss and always show up looking the part. Your sharp eye is your secret to success.',num:'5, 7, 8',col:['Gold','Brown','Yellow'],fl:'Gladiolus, cockscomb'},
+ {tag:'A loyal heart and a golden friend',pw:['Loyal','Honest','Kind','Protective'],gift:'You are the friend everyone wishes they had. Your sense of fairness earns deep, lifelong trust.',num:'3, 4, 9',col:['Red','Green','Purple'],fl:'Rose, cymbidium orchid'},
+ {tag:'Generous, joyful and blessed with plenty',pw:['Generous','Warm','Sincere','Easygoing'],gift:'A sign of wealth and good fortune. You enjoy life to the full and share your blessings freely.',num:'2, 5, 8',col:['Yellow','Grey','Brown'],fl:'Hydrangea, marguerite daisy'}];
+const ZEL=['Wood gives you growth: you are generous, idealistic and brilliant at bringing people together.','Fire gives you spark: you are passionate, expressive and inspire everyone around you.','Earth gives you strength: you are grounded, wise and the rock people rely on.','Metal gives you resolve: you are determined, principled and shine under pressure.','Water gives you flow: you are intuitive, adaptable and a gifted communicator.'];
+const ZCOL={Blue:'#2f6fd0',Gold:'#e2b33c',Green:'#2f9a52',White:'#ffffff',Yellow:'#f4d03f',Grey:'#9aa3ad',Orange:'#f08a24',Red:'#d6302a',Pink:'#f49ac1',Purple:'#8e5cc8',Silver:'#c9d0d8',Black:'#1b1714',Brown:'#8a5a2b'};
+// name|known for|YYYY-MM-DD|UTC offset of birthplace|m/f
+const FAMOUS=`Barack Obama|44th US President|1961-08-04|-10|m
+Taylor Swift|Singer-songwriter|1989-12-13|-5|f
+Beyoncé|Singer and performer|1981-09-04|-6|f
+Albert Einstein|Physicist|1879-03-14|1|m
+Oprah Winfrey|TV host and producer|1954-01-29|-6|f
+Leonardo DiCaprio|Actor|1974-11-11|-8|m
+Rihanna|Singer and entrepreneur|1988-02-20|-4|f
+Adele|Singer-songwriter|1988-05-05|0|f
+Lionel Messi|Footballer|1987-06-24|-3|m
+Serena Williams|Tennis champion|1981-09-26|-5|f
+Roger Federer|Tennis champion|1981-08-08|1|m
+LeBron James|Basketball star|1984-12-30|-5|m
+Michael Jordan|Basketball legend|1963-02-17|-5|m
+Tom Hanks|Actor|1956-07-09|-8|m
+Keanu Reeves|Actor|1964-09-02|3|m
+Lady Gaga|Singer and actor|1986-03-28|-5|f
+Bruce Lee|Martial artist and actor|1940-11-27|-8|m
+Jackie Chan|Actor and stuntman|1954-04-07|8|m
+Steve Jobs|Apple co-founder|1955-02-24|-8|m
+Bill Gates|Microsoft co-founder|1955-10-28|-8|m
+Elon Musk|Entrepreneur|1971-06-28|2|m
+Mark Zuckerberg|Facebook founder|1984-05-14|-5|m
+Jeff Bezos|Amazon founder|1964-01-12|-7|m
+Walt Disney|Animator and showman|1901-12-05|-6|m
+Marilyn Monroe|Actor|1926-06-01|-8|f
+Princess Diana|Princess of Wales|1961-07-01|0|f
+Queen Elizabeth II|British monarch|1926-04-21|0|f
+Nelson Mandela|South African President|1918-07-18|2|m
+Martin Luther King Jr|Civil rights leader|1929-01-15|-5|m
+Mahatma Gandhi|Independence leader|1869-10-02|5.5|m
+Michael Jackson|King of Pop|1958-08-29|-6|m
+Madonna|Singer|1958-08-16|-5|f
+Elvis Presley|Rock and roll star|1935-01-08|-6|m
+John Lennon|The Beatles|1940-10-09|0|m
+Paul McCartney|The Beatles|1942-06-18|0|m
+Freddie Mercury|Queen frontman|1946-09-05|3|m
+David Bowie|Musician|1947-01-08|0|m
+Ed Sheeran|Singer-songwriter|1991-02-17|0|m
+Billie Eilish|Singer-songwriter|2001-12-18|-8|f
+Ariana Grande|Singer|1993-06-26|-5|f
+Justin Bieber|Singer|1994-03-01|-5|m
+Selena Gomez|Singer and actor|1992-07-22|-6|f
+Zendaya|Actor|1996-09-01|-8|f
+Tom Holland|Actor|1996-06-01|0|m
+Emma Watson|Actor and activist|1990-04-15|1|f
+Daniel Radcliffe|Actor|1989-07-23|0|m
+Brad Pitt|Actor|1963-12-18|-6|m
+Angelina Jolie|Actor and humanitarian|1975-06-04|-8|f
+Jennifer Lopez|Singer and actor|1969-07-24|-5|f
+Johnny Depp|Actor|1963-06-09|-5|m
+Will Smith|Actor|1968-09-25|-5|m
+Dwayne Johnson|Actor and wrestler|1972-05-02|-8|m
+Hugh Jackman|Actor|1968-10-12|10|m
+Nicole Kidman|Actor|1967-06-20|-10|f
+Margot Robbie|Actor|1990-07-02|10|f
+Chris Hemsworth|Actor|1983-08-11|10|m
+Kylie Minogue|Pop star|1968-05-28|10|f
+Russell Crowe|Actor|1964-04-07|12|m
+Cate Blanchett|Actor|1969-05-14|10|f
+Usain Bolt|Sprinter|1986-08-21|-5|m
+Tiger Woods|Golfer|1975-12-30|-8|m
+Muhammad Ali|Boxing legend|1942-01-17|-5|m
+Pelé|Football legend|1940-10-23|-3|m
+Kobe Bryant|Basketball legend|1978-08-23|-5|m
+Stephen Curry|Basketball star|1988-03-14|-5|m
+Novak Djokovic|Tennis champion|1987-05-22|1|m
+Rafael Nadal|Tennis champion|1986-06-03|1|m
+Simone Biles|Gymnast|1997-03-14|-5|f
+Naomi Osaka|Tennis champion|1997-10-16|9|f
+Shohei Ohtani|Baseball star|1994-07-05|9|m
+Tony Leung|Actor|1962-06-27|8|m
+Michelle Yeoh|Actor|1962-08-06|7.5|f
+Jet Li|Martial artist and actor|1963-04-26|8|m
+Andy Lau|Actor and singer|1961-09-27|8|m
+Jay Chou|Singer-songwriter|1979-01-18|8|m
+Yao Ming|Basketball star|1980-09-12|8|m
+Lang Lang|Pianist|1982-06-14|8|m
+Gong Li|Actor|1965-12-31|8|f
+Zhang Ziyi|Actor|1979-02-09|8|f
+Faye Wong|Singer|1969-08-08|8|f
+Stephen Hawking|Physicist|1942-01-08|0|m
+Charles Darwin|Naturalist|1809-02-12|0|m
+Abraham Lincoln|16th US President|1809-02-12|-6|m
+Wolfgang Amadeus Mozart|Composer|1756-01-27|1|m
+Pablo Picasso|Artist|1881-10-25|-0|m
+Frida Kahlo|Artist|1907-07-06|-6|f
+Audrey Hepburn|Actor|1929-05-04|1|f
+Marie Curie|Scientist|1867-11-07|1|f
+Kim Kardashian|Media personality|1980-10-21|-8|f
+Ellen DeGeneres|TV host|1958-01-26|-6|f
+Tom Cruise|Actor|1962-07-03|-5|m
+Robert Downey Jr|Actor|1965-04-04|-5|m
+Scarlett Johansson|Actor|1984-11-22|-5|f
+Natalie Portman|Actor|1981-06-09|2|f
+Ryan Gosling|Actor|1980-11-12|-5|m
+Ryan Reynolds|Actor|1976-10-23|-8|m
+Matt Damon|Actor|1970-10-08|-5|m
+George Clooney|Actor|1961-05-06|-5|m
+Julia Roberts|Actor|1967-10-28|-5|f
+Sandra Bullock|Actor|1964-07-26|-5|f
+Denzel Washington|Actor|1954-12-28|-5|m
+Morgan Freeman|Actor|1937-06-01|-6|m
+Harrison Ford|Actor|1942-07-13|-6|m
+Steven Spielberg|Film director|1946-12-18|-5|m
+Whitney Houston|Singer|1963-08-09|-5|f
+Prince|Musician|1958-06-07|-6|m
+Dolly Parton|Singer-songwriter|1946-01-19|-5|f
+Elton John|Singer-songwriter|1947-03-25|0|m
+Mick Jagger|Rolling Stones frontman|1943-07-26|0|m
+Bruno Mars|Singer|1985-10-08|-10|m
+Drake|Rapper|1986-10-24|-5|m
+Eminem|Rapper|1972-10-17|-5|m
+Jay-Z|Rapper and businessman|1969-12-04|-5|m
+Shakira|Singer|1977-02-02|-5|f
+Jacinda Ardern|NZ Prime Minister|1980-07-26|12|f
+Steve Irwin|Wildlife presenter|1962-02-22|10|m
+Cathy Freeman|Olympic champion|1973-02-16|10|f
+Ian Thorpe|Olympic swimmer|1982-10-13|10|m
+Ash Barty|Tennis champion|1996-04-24|10|f
+Heath Ledger|Actor|1979-04-04|8|m
+Sia|Singer-songwriter|1975-12-18|9.5|f
+Troye Sivan|Singer|1995-06-05|2|m`.split('\n').map(l=>{const [n,k,dt,o,s]=l.split('|');const [y,m,d]=dt.split('-').map(Number);return {n,k,y,m,d,o:+o,male:s==='m'};});
+let famCh=null;
+function famCharts(){
+  if(!famCh) famCh=FAMOUS.map(f=>{const ch=calcBazi({y:f.y,m:f.m,d:f.d,h:12,min:0,offset:f.o,male:f.male,timeKnown:false});return {...f,ch,E:elements(ch)};});
+  return famCh;
+}
+function similar(ch,E){
+  const dm=ch.day.s, st=tenGod(dm,ch.month.branch.hidden[0]).tr;
+  return famCharts().map(f=>{
+    const c=f.ch, why=[]; let sc=0;
+    if(c.day.s===dm){sc+=4;why.push(`Same Day Master: ${STEMS[dm].yy} ${STEMS[dm].el}`);}
+    else if(c.day.stem.el===ch.day.stem.el){sc+=2;why.push(`Same Day Master element: ${ch.day.stem.el}`);}
+    if(c.dayIdx===ch.dayIdx){sc+=3;why.push('Same day pillar');}
+    if(tenGod(c.day.s,c.month.branch.hidden[0]).tr===st){sc+=2;why.push(`Same chart structure: ${st}`);}
+    if(c.month.s===ch.month.s&&c.month.b===ch.month.b){sc+=2;why.push('Same month pillar');}
+    else if(c.month.b===ch.month.b){sc+=1;why.push('Born in the same solar month');}
+    if(c.year.s===ch.year.s&&c.year.b===ch.year.b){sc+=2;why.push(`Also a${ch.year.stem.el==='Earth'?'n':''} ${ch.year.stem.el} ${ch.year.branch.animal}`);}
+    else if(c.year.b===ch.year.b){sc+=1;why.push(`Also a ${ch.year.branch.animal}`);}
+    if(f.E.strong===E.strong&&c.day.stem.el===ch.day.stem.el){sc+=1;why.push(E.strong?'Both strong charts':'Both gentle charts');}
+    return {f,sc,why};
+  }).filter(r=>r.sc>=3).sort((a,b)=>b.sc-a.sc||a.f.n.localeCompare(b.f.n)).slice(0,6);
+}
+const zesc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function confetti(){
+  const top=$('zc').querySelector('.top');let t=top.querySelector('.cfw');if(!t){t=document.createElement('div');t.className='cfw';top.prepend(t);}t.innerHTML='';
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cs=['#ffd23f','#fff','#ff9aa2','#7fd18b','#8fb7e6','#f2b632'];
+  for(let i=0;i<34;i++){const s=document.createElement('i');s.className='cf';
+    s.style.cssText=`left:${Math.random()*100}%;background:${cs[i%cs.length]};animation-delay:${Math.random()*.6}s;animation-duration:${1.6+Math.random()*1.4}s;transform:rotate(${Math.random()*360}deg);${i%3?'':'border-radius:50%;'}`;
+    t.appendChild(s);}
+  setTimeout(()=>{t.innerHTML='';},3600);
+}
 function revealSign(){
   if(!cur||!cur.ch||!cur.ch.year||!window.ZodiacArt)return;
-  const p=cur.ch.year,e=ZodiacArt.ELEMENTS.indexOf(p.stem.el),b=p.b;
+  const ch=cur.ch,p=ch.year,e=ZodiacArt.ELEMENTS.indexOf(p.stem.el),b=p.b,J=ZJOY[b];
   $('zcH').textContent=`You’re a${e===2?'n':''} ${p.stem.el} ${p.branch.animal}`;
   $('zcPic').innerHTML=ZodiacArt.svg(b,e);
+  $('zcTag').textContent=J.tag+'!';
   $('zcSub').innerHTML=`<span class="seal zh">${p.stem.zh}${p.branch.zh}</span>${p.stem.yy} ${p.stem.el} ${p.branch.animal}, your year pillar`;
-  $('zcTxt').textContent=ZTRAIT[b]+' '+ZEL[e];
+  $('zcPw').innerHTML=J.pw.map(w=>`<span>${w}</span>`).join('');
+  $('zcTxt').textContent=J.gift;
+  $('zcEl').textContent=ZEL[e];
+  $('zcLuck').innerHTML=`<div><b>${J.num}</b><span>Lucky numbers</span></div><div><b class="sw">${J.col.map(c=>`<i style="background:${ZCOL[c]}" title="${c}"></i>`).join('')}</b><span>${J.col.join(', ')}</span></div><div><b class="fl">${J.fl.split(', ')[0]}</b><span>Lucky flowers: ${J.fl}</span></div>`;
+  const bud=[...[4,8].map(k=>(b+k)%12),(13-b)%12];
+  $('zcBud').innerHTML=bud.map(k=>`<span>${ZodiacArt.svg(k,e)}${ZodiacArt.ANIMALS[k]}</span>`).join('');
+  const sim=similar(ch,cur.E||elements(ch));
+  $('zcFam').innerHTML=sim.length?sim.map(r=>{const c=r.f.ch;return `<li><div class="fh"><b>${zesc(r.f.n)}</b><span class="mute">${zesc(r.f.k)}, born ${r.f.d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][r.f.m-1]} ${r.f.y}</span></div><div class="fp zh">${[c.year,c.month,c.day].map(q=>q.stem.zh+q.branch.zh).join(' ')}</div><div class="fw">${r.why.map(w=>`<span>${zesc(w)}</span>`).join('')}</div></li>`}).join(''):'<li class="mute">No close matches in our list yet.</li>';
   if(!$('zc').open)$('zc').showModal();
+  $('zc').scrollTop=0;confetti();
 }
 $('zcGo').addEventListener('click',()=>{$('zc').close();$('pillars').scrollIntoView();});
 $('zc').addEventListener('click',e=>{if(e.target===$('zc'))$('zc').close();});
