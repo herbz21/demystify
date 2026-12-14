@@ -1,5 +1,8 @@
-// Demystify chat server: a Cloudflare Worker that lets the app ask Claude
-// without putting the Anthropic API key on anyone's phone.
+// Demystify chat server: a Cloudflare Worker that answers "Ask anything".
+// By default it uses a free open model on Cloudflare Workers AI, which stays
+// inside Cloudflare's free daily allowance (requests fail, never bill, once the
+// day's allowance is used on the Workers Free plan). Setting ANTHROPIC_API_KEY
+// switches it to Claude (paid per question).
 //
 // The app runs the BaZi and Qimen calculations itself. This server only
 // forwards the conversation to Claude with a fixed system prompt and a fixed
@@ -8,7 +11,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 export interface Env {
-  ANTHROPIC_API_KEY: string;
+  // Free option (default): Cloudflare Workers AI, bound in wrangler.toml
+  AI?: { run(model: string, input: unknown): Promise<any> };
+  AI_MODEL?: string;
+  // Paid option: set this secret to answer with Claude instead
+  ANTHROPIC_API_KEY?: string;
   LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
@@ -107,25 +114,95 @@ export default {
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES || messages.at(-1)?.role !== "user")
       return json({ error: "bad_messages" }, 400);
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-    try {
-      const r = await client.beta.messages.create({
-        model: "claude-opus-5-5",
-        max_tokens: 16000,
-        system: SYSTEM,
-        tools: TOOLS,
-        messages,
-        output_config: { effort: "low" },
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-      });
-      // The app sends content back unchanged on the next turn (thinking blocks included).
-      return json({ content: r.content, stop_reason: r.stop_reason });
-    } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) return json({ error: "rate_limited" }, 429);
-      if (e instanceof Anthropic.BadRequestError) return json({ error: "bad_request" }, 400);
-      if (e instanceof Anthropic.APIError) return json({ error: "upstream" }, 502);
-      throw e;
-    }
+    if (env.ANTHROPIC_API_KEY) return askClaude(env.ANTHROPIC_API_KEY, messages);
+    if (env.AI) return askWorkersAI(env, messages);
+    return json({ error: "not_configured" }, 500);
   },
 };
+
+async function askClaude(apiKey: string, messages: Anthropic.Beta.BetaMessageParam[]): Promise<Response> {
+  const client = new Anthropic({ apiKey });
+  try {
+    const r = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      system: SYSTEM,
+      tools: TOOLS,
+      messages,
+      output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    });
+    // The app sends content back unchanged on the next turn (thinking blocks included).
+    return json({ content: r.content, stop_reason: r.stop_reason });
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return json({ error: "rate_limited" }, 429);
+    if (e instanceof Anthropic.BadRequestError) return json({ error: "bad_request" }, 400);
+    if (e instanceof Anthropic.APIError) return json({ error: "upstream" }, 502);
+    throw e;
+  }
+}
+
+// ---- Workers AI (free). The app speaks in Anthropic-style blocks; translate
+// them to the OpenAI-style chat format Workers AI models use, and back.
+type Block = { type: string; [k: string]: any };
+type ChatMsg = { role: string; content: string; tool_calls?: any[]; tool_call_id?: string };
+
+function toChat(messages: Anthropic.Beta.BetaMessageParam[]): ChatMsg[] {
+  const out: ChatMsg[] = [{ role: "system", content: SYSTEM }];
+  for (const m of messages) {
+    if (typeof m.content === "string") { out.push({ role: m.role, content: m.content }); continue; }
+    const blocks = m.content as Block[];
+    if (m.role === "user") {
+      for (const b of blocks) {
+        if (b.type === "tool_result")
+          out.push({ role: "tool", tool_call_id: b.tool_use_id, content: typeof b.content === "string" ? b.content : JSON.stringify(b.content) });
+        else if (b.type === "text") out.push({ role: "user", content: b.text });
+      }
+    } else {
+      const text = blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+      const calls = blocks.filter((b) => b.type === "tool_use")
+        .map((b) => ({ id: b.id, type: "function", function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) } }));
+      out.push({ role: "assistant", content: text, ...(calls.length ? { tool_calls: calls } : {}) });
+    }
+  }
+  return out;
+}
+
+const parseArgs = (a: unknown) => {
+  if (typeof a !== "string") return a ?? {};
+  try { return JSON.parse(a); } catch { return {}; }
+};
+// Reasoning models may put their thinking inline; keep only the answer.
+const clean = (t: unknown) => (typeof t === "string" ? t.replace(/<think>[\s\S]*?<\/think>/g, "").trim() : "");
+
+async function askWorkersAI(env: Env, messages: Anthropic.Beta.BetaMessageParam[]): Promise<Response> {
+  const model = env.AI_MODEL || "@cf/qwen/qwen3-30b-a3b-fp8";
+  let r: any;
+  try {
+    r = await env.AI!.run(model, {
+      messages: toChat(messages),
+      tools: TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } })),
+      max_tokens: 2000,
+    });
+  } catch (e) {
+    const msg = String((e as Error)?.message ?? e);
+    // Free allowance used up for today (resets 00:00 UTC), or capacity limits
+    if (/limit|quota|neuron|429|capacity/i.test(msg)) return json({ error: "daily_limit" }, 429);
+    return json({ error: "upstream" }, 502);
+  }
+  // Two response shapes exist across Workers AI models
+  const msg = r?.choices?.[0]?.message;
+  const rawCalls: any[] = msg?.tool_calls ?? r?.tool_calls ?? [];
+  const text = clean(msg?.content ?? r?.response);
+  const content: Block[] = [];
+  if (text) content.push({ type: "text", text });
+  rawCalls.forEach((c, i) => {
+    const name = c.function?.name ?? c.name;
+    if (TOOLS.some((t) => t.name === name))
+      content.push({ type: "tool_use", id: c.id || `call_${Date.now()}_${i}`, name, input: parseArgs(c.function?.arguments ?? c.arguments) });
+  });
+  const usesTool = content.some((b) => b.type === "tool_use");
+  if (!content.length) content.push({ type: "text", text: "Sorry, I couldn't come up with an answer. Please try asking another way." });
+  return json({ content, stop_reason: usesTool ? "tool_use" : "end_turn" });
+}
