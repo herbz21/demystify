@@ -1,0 +1,51 @@
+name: Deploy website and chat server
+
+# Publishes the chat server (Cloudflare Worker) and the website (Cloudflare
+# Pages, free *.pages.dev address). Needs repository secrets:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   (required)
+#   RESEND_API_KEY                                (optional, for "Email my chart")
+# and optionally the repository variable MAIL_FROM (defaults to Resend's test
+# sender, which can only email the address you signed up to Resend with).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ vars.MAIL_FROM || 'de.mystify <onboarding@resend.dev>' }}
+    steps:
+      - name: Skip until Cloudflare is connected
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "::notice::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy."
+      - uses: actions/checkout@v4
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        with:
+          node-version: 24
+      - name: Deploy chat server
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        working-directory: server
+        run: |
+          npm ci
+          npx wrangler deploy --var "MAIL_FROM:$MAIL_FROM" 2>&1 | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          test -n "$URL" || { echo "Could not find the worker address"; exit 1; }
+          echo "API_URL=$URL/chat" >> "$GITHUB_ENV"
+          if [ -n "$RESEND_API_KEY" ]; then echo "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY; fi
+      - name: Deploy website
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        working-directory: server
+        run: |
+          sed -i "s#^window.DEMYSTIFY_API_URL = .*#window.DEMYSTIFY_API_URL = '$API_URL';#" ../www/config.js
+          npx wrangler pages project create demystify --production-branch main || true
+          npx wrangler pages deploy ../www --project-name demystify --branch main --commit-dirty=true

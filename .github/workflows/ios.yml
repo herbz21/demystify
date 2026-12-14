@@ -1,9 +1,7 @@
 name: iOS build check
 
+# Manual only: macOS runners use GitHub's free minutes 10 times faster.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
