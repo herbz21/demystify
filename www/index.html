@@ -6,8 +6,8 @@
 <script src="config.js"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1714">
-<title>Plain English BaZi and Qimen</title>
-<meta name="claude:search" content="A plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
+<title>de.mystify: BaZi and Qimen</title>
+<meta name="claude:search" content="de.mystify is a plain English guide and calculator for Chinese metaphysics: BaZi (Four Pillars of Destiny) and Qimen Dunjia. Enter a birth date, time and city to see the four pillars, five elements, Ten Gods, luck periods, Kua directions and a live Qimen timing and direction chart, then chat with Claude, which can check Qimen timings, future years and other people's charts. Saving a chart pops up a cartoon zodiac character for the year pillar, such as an Earth Snake. Saves several people and is styled in vermilion and ink like a Chinese almanac.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -26,13 +26,14 @@ p{max-width:68ch;margin:.4em 0}
 #nav{position:sticky;top:0;z-index:10;background:#1b1714;color:#fff;display:flex;gap:4px;padding:max(6px,env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 6px max(5vw,16px,env(safe-area-inset-left));white-space:nowrap}
 #nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
 #nav a:hover,#nav a.on{background:var(--red)}
+#nav a.brand{font-weight:800;font-size:17px;letter-spacing:.01em;color:#fff;background:none;padding-left:0}#nav a.brand:hover{background:none;color:#ffd0c8}
 #nav .who{margin-left:auto;align-self:center;color:#c9bfb7;font-size:14px;padding-left:12px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <nav id="nav" class="scroll" aria-label="Sections">
-<a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
+<a href="#hero" class="brand">de.mystify</a><a href="#hero">Birth details</a><a href="#pillars">Chart</a><a href="#tg">Ten Gods</a><a href="#ask">Ask</a><a href="#luck">Luck</a><a href="#fs">Feng Shui</a><a href="#qm">Qimen</a><a href="#gl">Glossary</a><span class="who" id="who"></span>
 </nav>
 <style>
 #hero{background:var(--red);color:#fff}
@@ -868,7 +869,7 @@ async function askRemote(q,a,signal){
 async function ask(){
   const q=$('q').value.trim(); if(!q||!chartCtx||$('askGo').disabled) return;
   const s=API_URL?null:await getSample();
-  if(!s&&!API_URL){addMsg('a','<p>Asking Claude isn\'t available in this view. Open the page on claude.ai or in the Demystify app to use it.</p>');return;}
+  if(!s&&!API_URL){addMsg('a','<p>Asking Claude isn\'t available in this view. Open the page on claude.ai or in the de.mystify app to use it.</p>');return;}
   if(API_URL&&quota()>=DAILY_Q){addMsg('a',`<p>You've used today's ${DAILY_Q} free questions. They reset tomorrow.</p>`);return;}
   if(busy) busy.abort(); busy=new AbortController();
   addMsg('u',esc(q).replace(/\n/g,'<br>')); $('q').value='';
@@ -938,7 +939,7 @@ const start=people.find(p=>p.name===active)||people[0];
 if(start){active=start.name;fill(start);}else{$('pname').value='Me';$('city').value='Melbourne, Australia';}
 drawPeople();syncTz();show();
 // highlight nav section in view
-const navA=[...$('nav').querySelectorAll('a')], secs=navA.map(a=>$(a.getAttribute('href').slice(1)));
+const navA=[...$('nav').querySelectorAll('a:not(.brand)')], secs=navA.map(a=>$(a.getAttribute('href').slice(1)));
 const navObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-40% 0px -55% 0px'});
 secs.forEach(s=>s&&navObs.observe(s));
 }</script></body></html>

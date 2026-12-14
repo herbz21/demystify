@@ -2,7 +2,7 @@
   "name": "demystify",
   "version": "1.0.0",
   "private": true,
-  "description": "Plain English BaZi and Qimen Dunjia: website, iPhone and Android app",
+  "description": "de.mystify: plain English BaZi and Qimen Dunjia: website, iPhone and Android app",
   "scripts": {
     "sync": "cap sync",
     "android": "cap open android",

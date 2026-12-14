@@ -44,8 +44,8 @@
       "purpose": "any maskable"
     }
   ],
-  "name": "Demystify: BaZi and Qimen",
-  "short_name": "Demystify",
+  "name": "de.mystify: BaZi and Qimen",
+  "short_name": "de.mystify",
   "start_url": "./",
   "display": "standalone",
   "theme_color": "#1b1714"

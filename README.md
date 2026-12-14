@@ -1,4 +1,4 @@
-# Demystify
+# de.mystify
 
 Plain English BaZi (Four Pillars) and Qimen Dunjia: a website, an iPhone app and an Android app from one codebase.
 
