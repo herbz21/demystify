@@ -52,7 +52,7 @@ p{max-width:68ch;margin:.4em 0}
 <h2 class="brand" id="welT">de.mystify</h2>
 <p>Quench your inner curiosity about life. Your birth moment holds a map of you. Let's demystify and find your truths.</p>
 <button type="button" id="welGo">Enter your birth details</button>
-<button type="button" class="skip" id="welSkip">Just look around</button>
+<button type="button" class="skip" id="welSkip">Continue to my chart</button>
 </div></dialog>
 <style>
 #hero{background:var(--red);color:#fff}
@@ -957,11 +957,11 @@ $('f').addEventListener('submit',e=>{e.preventDefault();if(!$('date').value)retu
 const start=people.find(p=>p.name===active)||people[0];
 if(start){active=start.name;fill(start);}else{$('pname').value='Me';$('city').value='Melbourne, Australia';}
 drawPeople();syncTz();show();
-// Welcome blurb on opening, until someone has saved a chart
+// Welcome blurb every time the page or app opens
 function welcome(){$('wel').close();$('hero').scrollIntoView();setTimeout(()=>{$('pname').focus();$('pname').select();},50);}
 $('welGo').addEventListener('click',welcome);
 $('welSkip').addEventListener('click',()=>$('wel').close());
-if(!people.length&&$('wel').showModal) $('wel').showModal();
+if($('wel').showModal) $('wel').showModal();
 // highlight nav section in view
 const navA=[...$('nav').querySelectorAll('a:not(.brand)')], secs=navA.map(a=>$(a.getAttribute('href').slice(1)));
 const navObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-40% 0px -55% 0px'});
